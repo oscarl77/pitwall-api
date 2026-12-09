@@ -1,24 +1,26 @@
 # Pytest fixture provider to set up and tear down shared test infrastructure
 # so that actual test files stay clean.
-
+import os
 from collections.abc import Generator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.config import get_settings
+from app.db.base import Base
 from app.db.session import get_db
 from app.main import create_app
 
 @pytest.fixture(scope="session")
-def db_engine():
+def test_engine():
     """Creates an SQLAlchemy engine pointing to database for the test run and
         disposes of it when pytest finishes.
     """
-    db_url = get_settings().database_url
-    engine = create_engine(db_url, pool_pre_ping=True)
+    test_url = os.getenv("TEST_DATABASE_URL")
+    if not test_url:
+        raise RuntimeError(" Set TEST_DATABASE_URL pointing to pitwall_test")
+    engine = create_engine(test_url, pool_pre_ping=True)
     yield engine
     engine.dispose()
 
@@ -29,17 +31,21 @@ def db_session(db_engine) -> Generator[Session, None, None]:
         Session to the test and rolling back the transatction on teardown
         so that test rows dont remain and pollute later tests.
     """
-    connection = db_engine.connect()
-    transaction = connection.begin()
-    TestingSessionLocal = sessionmaker(bind=connection, autoflush=False, autocommit=False)
+    TestingSessionLocal = sessionmaker(
+        bind=test_engine,
+        autoflush=False,
+        autocommit=False,
+        expire_on_commit=False
+    )
     session = TestingSessionLocal()
-
     try:
         yield session
     finally:
         session.close()
-        transaction.rollback()
-        connection.close()
+        with test_engine.begin() as conn:
+            table_names = ", ".join(f'"{t.name}"' for t in reversed(Base.metadata.sorted_tables))
+            if table_names:
+                conn.execute(text(f"TRUNCATE TABLE {table_names} CASCADE;"))
 
 @pytest.fixture()
 def client(db_session: Session) -> Generator[TestClient, None, None]:
