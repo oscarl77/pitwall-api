@@ -3,7 +3,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy import Session
+from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.models.session import RaceSession

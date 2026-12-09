@@ -30,7 +30,7 @@ def test_duplicate_session_returns_conflict(client: TestClient) -> None:
     }
 
     first = client.post("/sessions", json=payload)
-    second = client.post("/session", json=payload)
+    second = client.post("/sessions", json=payload)
 
     assert first.status_code == 201
     assert second.status_code == 409

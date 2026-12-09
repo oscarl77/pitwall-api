@@ -17,7 +17,7 @@ def db_engine():
     """Creates an SQLAlchemy engine pointing to database for the test run and
         disposes of it when pytest finishes.
     """
-    db_url = get_settings().database_url.get_secret_value()
+    db_url = get_settings().database_url
     engine = create_engine(db_url, pool_pre_ping=True)
     yield engine
     engine.dispose()
@@ -47,7 +47,7 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
     handlers use the test's db_session and wraps it in a TestClient so tests
     can send simulated HTTP requests.
     """
-    app = create_app
+    app = create_app()
 
     def _override_get_db() -> Generator[Session, None, None]:
         yield db_session

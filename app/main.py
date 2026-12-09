@@ -1,6 +1,7 @@
-from fastapi import Depends, FastAPI
+from fastapi import FastAPI, Depends
 
 from app.core.config import Settings, get_settings
+from app.api.routes import sessions
 
 
 def create_app() -> FastAPI:
@@ -17,6 +18,8 @@ def create_app() -> FastAPI:
             "status": "ok",
             "environment": cfg.environment,
         }
+
+    app.include_router(sessions.router)
 
     return app
 
