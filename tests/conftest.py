@@ -12,6 +12,10 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.main import create_app
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 @pytest.fixture(scope="session")
 def test_engine():
     """Creates an SQLAlchemy engine pointing to database for the test run and
@@ -25,7 +29,7 @@ def test_engine():
     engine.dispose()
 
 @pytest.fixture()
-def db_session(db_engine) -> Generator[Session, None, None]:
+def db_session(test_engine) -> Generator[Session, None, None]:
     """
         Opens a connection and starts an outer transaction per test, handing a
         Session to the test and rolling back the transatction on teardown
