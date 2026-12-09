@@ -3,17 +3,22 @@ from fastapi.testclient import TestClient
 
 def test_create_and_fetch_session(client: TestClient) -> None:
     payload = {
-        "season": 2026,
-        "round_number": 1,
-        "circuit_name": "Albert Park",
-        "session_type": "Qualifying",
-        "starts_at": "2026-03-07T05:00:00Z"
+        "session_key": 9140,
+        "meeting_key": 1216,
+        "circuit_key": 7,
+        "circuit_short_name": "Spa-Francorchamps",
+        "session_type": "Sprint Qualifying",
+        "session_name": "Sprint Qualifying",
+        "year": 2023,
+        "date_start": "2023-07-29T15:05:00+00:00",
+        "date_end": "2023-07-29T15:35:00+00:00",
+        "is_cancelled": False,
     }
 
     create_resp = client.post("/sessions", json=payload)
     assert create_resp.status_code == 201
     created = create_resp.json()
-    assert created["circuit_name"] == "Albert Park"
+    assert created["circuit_short_name"] == "Spa-Francorchamps"
     assert "id" in created
     assert "created_at" in created
 
@@ -23,10 +28,16 @@ def test_create_and_fetch_session(client: TestClient) -> None:
 
 def test_duplicate_session_returns_conflict(client: TestClient) -> None:
     payload = {
-        "season": 2026,
-        "round_number": 2,
-        "circuit_name": "Shanghai International Circuit",
-        "session_type": "Race",
+        "session_key": 9140,
+        "meeting_key": 1216,
+        "circuit_key": 7,
+        "circuit_short_name": "Spa-Francorchamps",
+        "session_type": "Sprint Qualifying",
+        "session_name": "Sprint Qualifying",
+        "year": 2023,
+        "date_start": "2023-07-29T15:05:00+00:00",
+        "date_end": "2023-07-29T15:35:00+00:00",
+        "is_cancelled": False,
     }
 
     first = client.post("/sessions", json=payload)
@@ -42,10 +53,16 @@ def test_get_nonexistent_session_returns_404(client: TestClient) -> None:
 
 def test_invalid_session_payload_returns_422(client: TestClient) -> None:
     bad_payload = {
-        "season": 1800,  # outside allowed bounds
-        "round_number": 1,
-        "circuit_name": "",
-        "session_type": "Race",
+        "session_key": -1,
+        "meeting_key": 1216,
+        "circuit_key": 7,
+        "circuit_short_name": "Spa-Francorchamps",
+        "session_type": "Sprint Qualifying",
+        "session_name": "Sprint Qualifying",
+        "year": 2023,
+        "date_start": "2023-07-29T15:05:00+00:00",
+        "date_end": "2023-07-29T15:35:00+00:00",
+        "is_cancelled": False,
     }
     resp = client.post("/sessions", json=bad_payload)
     assert resp.status_code == 422

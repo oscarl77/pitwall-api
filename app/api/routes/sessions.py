@@ -21,7 +21,7 @@ def create_session(payload: RaceSessionCreate, db: Session = Depends(get_db)) ->
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="A session with this season, round_number and session_type already exists.",
+            detail="A session with this key already exists.",
         ) from exc
     db.refresh(session_obj)
     return session_obj
