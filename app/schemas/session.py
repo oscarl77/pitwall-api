@@ -1,3 +1,6 @@
+# Defines the shape of data crossing the HTTP boundary via Pydantic
+# RaceSessionCreate for incoming requests, RaceSessionRead for outgoing reponses.
+
 import uuid
 from datetime import datetime
 

@@ -1,3 +1,6 @@
+# ORM Layer defining how sessions are stored in PostgreSQL via SQLAlchemy.
+# Alembic reads this layer.
+
 import uuid
 from datetime import datetime
 
