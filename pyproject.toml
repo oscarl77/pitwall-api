@@ -31,6 +31,9 @@ namespaces = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = [
+    "live: tests that make real network calls to external APIs like OpenF1",
+]
 
 [tool.ruff]
 target-version = "py311"
