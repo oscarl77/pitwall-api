@@ -1,17 +1,17 @@
-# app/api/routes/replay.py
 import asyncio
 import contextlib
 from datetime import datetime
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
-from pydantic import TypeAdapter
+from pydantic import TypeAdapter, ValidationError
 
+from app.db.session import SessionLocal
 from app.schemas.replay import (
     PauseCommand,
     PlayCommand,
     SeekCommand,
     SetSpeedCommand,
 )
-from app.services.replay_session import ReplaySession
+from app.services.replay_session import ReplaySession, create_replay_session
 
 router = APIRouter(prefix="/replay", tags=["replay"])
 
@@ -45,13 +45,21 @@ async def _tick_loop(
 
 @router.websocket("/ws/{session_key}")
 async def replay_ws(websocket: WebSocket, session_key: int) -> None:
+    db = SessionLocal
+    try:
+        session: ReplaySession = create_replay_session(db, session_key, start_paused=True)
+    except ValueError as exc:
+        await websocket.accept()
+        await websocket.send_json({"type": "error", "code": "SESSION_NOT_FOUND", "message": str(exc)})
+        await websocket.close(code=100)
+        return
+    finally:
+        db.close()
+
     await websocket.accept()
 
-    # Replace with your session registry / factory using load_position_events
-    session: ReplaySession = get_or_create_replay_session(session_key)  # type: ignore[name-defined]
     send_lock = asyncio.Lock()
     stop_event = asyncio.Event()
-
     debounce_task: asyncio.Task | None = None
     latest_seek_seq = 0
 
@@ -72,7 +80,18 @@ async def replay_ws(websocket: WebSocket, session_key: int) -> None:
     try:
         while True:
             raw = await websocket.receive_json()
-            cmd = _command_adapter.validate_python(raw)
+            try:
+                cmd = _command_adapter.validate_python(raw)
+            except ValidationError as exc:
+                async with send_lock:
+                    await websocket.send_json(
+                        {
+                            "type": "error",
+                            "code": "INVALID_COMMAND",
+                            "message": str(exc)
+                        }
+                    )
+                continue
 
             if isinstance(cmd, PlayCommand):
                 await _send_snapshot(websocket, send_lock, await session.play())
