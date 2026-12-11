@@ -1,3 +1,6 @@
+from datetime import datetime
+
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -38,3 +41,13 @@ def upsert_race_sessions(db: Session, items: list[RaceSessionCreate]) -> int:
     result = db.execute(upsert_stmt)
     db.commit()
     return result.rowcount or len(rows)
+
+def load_session_bounds(
+    db: Session,
+    session_key: int
+) -> tuple[datetime | None]:
+    row = db.execute(
+        select(RaceSession.date_start, RaceSession.date_end)
+        .where(RaceSession.session_key == session_key)
+    ).one_or_none()
+    return (row.date_start, row.date_end) if row else (None, None)
