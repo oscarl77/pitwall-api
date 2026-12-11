@@ -61,7 +61,7 @@ def advance_and_collect(
     sorted_events: list[Any],
     start_index: int,
     real_delta_seconds: float,
-) -> tuple[ClockStepResult[Any], int]:
+) -> tuple[ClockStepResult, int]:
     prev_time = clock.current_time
     new_time = clock.tick(real_delta_seconds)
 
