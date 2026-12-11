@@ -33,6 +33,20 @@ class OpenF1Client:
         if remaining > 0:
             time.sleep(remaining)
 
+    def _get_list(self, path: str, params: dict[str, Any]) -> list[dict[str, Any]]:
+            self._pace()
+            response = self._client.get(path, params=params)
+            self._last_request_at = time.monotonic()
+    
+            if response.status_code == 429:
+                raise OpenF1RateLimitError(f"Rate limit hit on {path}")
+    
+            response.raise_for_status()
+            payload = response.json()
+            if not isinstance(payload, list):
+                raise ValueError(f"Expected a JSON list from {path}")
+            return payload
+
     def get_sessions(
         self,
         *,
@@ -48,18 +62,7 @@ class OpenF1Client:
         if date_start_gte is not None:
             params["date_start>="] = date_start_gte
 
-        self._pace()
-        response = self._client.get("/sessions", params=params)
-        self._last_request_at = time.monotonic()
-
-        if response.status_code == 429:
-            raise OpenF1RateLimitError("Rate limit hit on /sessions")
-
-        response.raise_for_status()
-        payload = response.json()
-        if not isinstance(payload, list):
-            raise ValueError("Expected a JSON list from /sessions")
-        return payload
+        return self._get_list("/sessions", params)
 
     def get_drivers(
         self,
