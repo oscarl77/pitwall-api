@@ -41,3 +41,6 @@ class TimingTowerState:
 
         rows.sort(key=lambda r: (r.position is None, r.position if r.position is not None else 999, r.driver_number))
         return rows
+
+    def reset(self) -> None:
+        self._positions.clear()
