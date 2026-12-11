@@ -51,3 +51,9 @@ def test_forward_tick_backward_seek_and_pre_start_seek() -> None:
     back_snap = controller.seek(base + timedelta(seconds=5))
     assert controller.index == 2
     assert [r.driver_number for r in back_snap.updates["timing_tower"]] == [1, 44]
+
+    # Post-seek tick forward to t+10s -> replays id=3 and id=4 cleanly, restoring [44, 1]
+    post_seek_snap = controller.tick(5.0)
+    assert post_seek_snap is not None
+    assert controller.index == 4
+    assert [r.driver_number for r in post_seek_snap.updates["timing_tower"]] == [44, 1]
