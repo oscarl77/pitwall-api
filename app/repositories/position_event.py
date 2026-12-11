@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -33,3 +34,11 @@ def upsert_position_events(
     )
     result = db.execute(upsert_stmt)
     return result.rowcount or 0
+
+def load_position_events(db: Session, session_key: int) -> list[PositionEvent]:
+    stmt = (
+        select(PositionEvent)
+        .where(PositionEvent.session_key == session_key)
+        .order_by(PositionEvent.date.asc(), PositionEvent.id.asc())
+    )
+    return list(db.scalars(stmt).all())
