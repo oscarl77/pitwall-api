@@ -39,9 +39,9 @@ def _build_session(start_paused: bool = False) -> tuple[ReplaySession, datetime]
     )
     tower = TimingTowerState(
         driver_meta={
-            1: ("VER", "Red Bull Racing"),
-            44: ("HAM", "Ferrari"),
-            4: ("NOR", "McLaren"),
+            1: ("VER", "Red Bull Racing", "3671C6"),
+            44: ("HAM", "Ferrari", "F91536"),
+            4: ("NOR", "McLaren", 'F58020'),
         }
     )
     controller = ReplayController(

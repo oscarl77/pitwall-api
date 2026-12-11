@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from datetime import datetime
 
 
 @dataclass
@@ -8,10 +7,11 @@ class TimingTowerRow:
     position: int | None
     acronym: str | None = None
     team_name: str | None = None
+    team_colour: str | None = None
 
 
 class TimingTowerState:
-    def __init__(self, driver_meta: dict[int, tuple[str | None, str | None]] | None = None) -> None:
+    def __init__(self, driver_meta: dict[int, tuple[str | None, str | None, str | None]] | None = None) -> None:
         self._driver_meta = driver_meta or {}
         self._positions: dict[int, int | None] = {}
 
@@ -29,13 +29,14 @@ class TimingTowerState:
 
         rows: list[TimingTowerRow] = []
         for driver_num, pos in self._positions.items():
-            acronym, team = self._driver_meta.get(driver_num, (None, None))
+            acronym, team_name, team_colour = self._driver_meta.get(driver_num, (None, None, None))
             rows.append(
                 TimingTowerRow(
                     driver_number=driver_num,
                     position=pos,
                     acronym=acronym,
-                    team_name=team,
+                    team_name=team_name,
+                    team_colour=team_colour
                 )
             )
 

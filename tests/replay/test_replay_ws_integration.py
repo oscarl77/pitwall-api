@@ -3,28 +3,21 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api.routes import replay as replay_route
-from app.models.position_event import PositionEvent  # adjust to your PositionEvent model path
-
-
-def _find_sample_session_key(db) -> int:
-    row = db.query(PositionEvent.session_key).first()
-    assert row is not None, "Expected at least one PositionEvent row in dev DB"
-    return int(row[0])
-
+from app.models.session_driver import SessionDriver
+from app.models.position_event import PositionEvent
 
 def _recv_until_reason(ws, target_reasons: set[str], max_messages: int = 25) -> dict:
     for _ in range(max_messages):
         msg = ws.receive_json()
-        assert msg.get("type") == "snapshot"
+        assert msg.get("type") == "snapshot", f"Unexpected message: {msg}"
         if msg.get("reason") in target_reasons:
             return msg
     raise AssertionError(f"Did not receive snapshot with reason in {target_reasons}")
 
 
 def test_replay_ws_dev_db_lifecycle(monkeypatch, dev_db_session) -> None:
-    session_key = _find_sample_session_key(dev_db_session)
+    session_key = 11334
 
-    # Route calls SessionLocal() and closes it in finally; wrap dev_db_session so close() is a no-op
     class _ReadOnlySessionProxy:
         def __getattr__(self, name: str):
             return getattr(dev_db_session, name)
@@ -81,3 +74,52 @@ def test_replay_ws_dev_db_lifecycle(monkeypatch, dev_db_session) -> None:
             ws.send_json({"type": "pause", "cmd_id": "c-4"})
             pause_msg = _recv_until_reason(ws, {"pause"})
             assert pause_msg["clock"]["is_paused"] is True
+
+def test_replay_ws_hydrates_driver_meta_from_dev_db(monkeypatch, dev_db_session) -> None:
+    session_key = 11334
+
+    driver_exists = (
+        dev_db_session.query(SessionDriver.driver_number)
+        .filter(SessionDriver.session_key == session_key)
+        .first()
+    )
+    assert driver_exists is not None, f"Expected SessionDriver rows for session_key={session_key}"
+
+    first_event = (
+        dev_db_session.query(PositionEvent)
+        .filter(PositionEvent.session_key == session_key)
+        .order_by(PositionEvent.date.asc(), PositionEvent.id.asc())
+        .first()
+    )
+    assert first_event is not None, f"Expected PositionEvent rows for session_key={session_key}"
+
+    class _ReadOnlySessionProxy:
+        def __getattr__(self, name: str):
+            return getattr(dev_db_session, name)
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(replay_route, "SessionLocal", lambda: _ReadOnlySessionProxy())
+
+    app = FastAPI()
+    app.include_router(replay_route.router)
+
+    with TestClient(app) as client:
+        with client.websocket_connect(f"/replay/ws/{session_key}") as ws:
+            _recv_until_reason(ws, {"init"})
+            ws.send_json(
+                {
+                    "type": "seek",
+                    "target_time": first_event.date.isoformat(),
+                    "client_seek_id": 201,
+                    "cmd_id": "seek-meta",
+                }
+            )
+            seek_msg = _recv_until_reason(ws, {"seek"})
+            tower_rows = seek_msg["projections"]["timing_tower"]
+            assert len(tower_rows) > 0
+            for row in tower_rows:
+                assert "acronym" in row
+                assert "team_name" in row
+                assert "team_colour" in row

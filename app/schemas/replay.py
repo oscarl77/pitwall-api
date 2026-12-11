@@ -8,6 +8,7 @@ class TimingTowerRowSchema(BaseModel):
     driver_number: int
     acronym: str | None = None
     team_name: str | None = None
+    team_colour: str | None = None
 
 
 class ClockStateSchema(BaseModel):

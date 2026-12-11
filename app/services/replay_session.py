@@ -5,6 +5,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.repositories.position_events import load_position_events
+from app.repositories.session_drivers import load_session_driver_meta
 from app.schemas.replay import (
     ClockStateSchema,
     CursorStateSchema,
@@ -29,7 +30,7 @@ class ReplaySession:
         self.seq = 0
         self.seek_epoch = 0
 
-    def _serialize_tower(
+    def _serialise_tower(
         self,
         rows: list[TimingTowerRow] | None,
         *,
@@ -74,7 +75,7 @@ class ReplaySession:
                 total_events=len(self.controller.events),
             ),
             projections={
-                "timing_tower": self._serialize_tower(
+                "timing_tower": self._serialise_tower(
                     tower_rows,
                     empty_when_none=empty_tower_when_none,
                 )
@@ -188,13 +189,19 @@ def create_replay_session(
     if not events:
         raise ValueError(f"No position_events found for session_key={session_key}")
 
+    resolved_driver_meta = (
+        load_session_driver_meta(db, session_key=session_key)
+        if driver_meta is None
+        else driver_meta
+    )
+
     start_time = events[0].date - timedelta(seconds=lead_in_seconds)
     clock = ReplayClock(
         current_time=start_time,
         speed=initial_speed,
         is_paused=start_paused,
     )
-    tower = TimingTowerState(driver_meta=driver_meta or {})
+    tower = TimingTowerState(driver_meta=resolved_driver_meta)
     controller = ReplayController(
         clock=clock,
         events=events,
