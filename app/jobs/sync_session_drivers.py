@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.clients.openf1 import OpenF1Client, OpenF1RateLimitError
 from app.db.session import SessionLocal
-from app.repositories.session_driver import upsert_session_drivers
+from app.repositories.session_drivers import upsert_session_drivers
 from app.schemas.session_driver import SessionDriverIngest
 
 logging.basicConfig(

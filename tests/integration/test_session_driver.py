@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.models.session import RaceSession
 from app.models.session_driver import SessionDriver
-from app.repositories.session_driver import upsert_session_drivers
+from app.repositories.session_drivers import upsert_session_drivers
 
 
 PAYLOAD = json.loads(
