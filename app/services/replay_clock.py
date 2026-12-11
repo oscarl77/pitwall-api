@@ -7,7 +7,7 @@ from typing import Any, Protocol
 class ReplayClock:
     current_time: datetime
     speed: float = 1.0
-    paused: bool = False
+    is_paused: bool = False
     max_real_step_seconds: float = 0.5
 
     def __post_init__(self) -> None:
@@ -22,17 +22,17 @@ class ReplayClock:
         self.speed = speed
 
     def pause(self) -> None:
-        self.paused = True
+        self.is_paused = True
 
-    def resume(self) -> None:
-        self.paused = False
+    def play(self) -> None:
+        self.is_paused = False
 
     def seek(self, target_time: datetime) -> None:
         self.current_time = target_time
 
     def tick(self, real_delta_seconds: float) -> datetime:
         """Advance virtual replay time by clamped wall-clock delta scaled by speed"""
-        if self.paused or real_delta_seconds <= 0:
+        if self.is_paused or real_delta_seconds <= 0:
             return self.current_time
         clamped_real = min(real_delta_seconds, self.max_real_step_seconds)
         virtual_delta = timedelta(seconds=clamped_real * self.speed)
