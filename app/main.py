@@ -20,7 +20,7 @@ def create_app() -> FastAPI:
         }
 
     app.include_router(sessions.router)
-    app.include(replay.router)
+    app.include_router(replay.router)
 
     return app
 

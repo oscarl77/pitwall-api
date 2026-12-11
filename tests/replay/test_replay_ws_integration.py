@@ -1,0 +1,83 @@
+import time
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.api.routes import replay as replay_route
+from app.models.position_event import PositionEvent  # adjust to your PositionEvent model path
+
+
+def _find_sample_session_key(db) -> int:
+    row = db.query(PositionEvent.session_key).first()
+    assert row is not None, "Expected at least one PositionEvent row in dev DB"
+    return int(row[0])
+
+
+def _recv_until_reason(ws, target_reasons: set[str], max_messages: int = 25) -> dict:
+    for _ in range(max_messages):
+        msg = ws.receive_json()
+        assert msg.get("type") == "snapshot"
+        if msg.get("reason") in target_reasons:
+            return msg
+    raise AssertionError(f"Did not receive snapshot with reason in {target_reasons}")
+
+
+def test_replay_ws_dev_db_lifecycle(monkeypatch, dev_db_session) -> None:
+    session_key = _find_sample_session_key(dev_db_session)
+
+    # Route calls SessionLocal() and closes it in finally; wrap dev_db_session so close() is a no-op
+    class _ReadOnlySessionProxy:
+        def __getattr__(self, name: str):
+            return getattr(dev_db_session, name)
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(replay_route, "SessionLocal", lambda: _ReadOnlySessionProxy())
+
+    app = FastAPI()
+    app.include_router(replay_route.router)
+
+    with TestClient(app) as client:
+        with client.websocket_connect(f"/replay/ws/{session_key}") as ws:
+            init_msg = _recv_until_reason(ws, {"init"})
+            assert init_msg["session_key"] == session_key
+            assert init_msg["seq"] == 1
+            assert init_msg["seek_epoch"] == 0
+            assert init_msg["clock"]["is_paused"] is True
+
+            # Start playback and raise speed
+            ws.send_json({"type": "play", "cmd_id": "c-1"})
+            play_msg = _recv_until_reason(ws, {"play"})
+            assert play_msg["clock"]["is_paused"] is False
+
+            ws.send_json({"type": "set_speed", "speed": 4.0, "cmd_id": "c-2"})
+            speed_msg = _recv_until_reason(ws, {"set_speed"})
+            assert speed_msg["clock"]["speed"] == 4.0
+
+            # Allow a brief moment for background ticks to run
+            time.sleep(0.25)
+
+            # Seek to first event timestamp; debouncer should settle within ~50ms + execution
+            first_event = (
+                dev_db_session.query(PositionEvent)
+                .filter(PositionEvent.session_key == session_key)
+                .order_by(PositionEvent.date.asc(), PositionEvent.id.asc())
+                .first()
+            )
+            assert first_event is not None
+
+            ws.send_json(
+                {
+                    "type": "seek",
+                    "target_time": first_event.date.isoformat(),
+                    "client_seek_id": 101,
+                    "cmd_id": "c-3",
+                }
+            )
+            seek_msg = _recv_until_reason(ws, {"seek"})
+            assert seek_msg["seek_epoch"] == 1
+            assert isinstance(seek_msg["projections"].get("timing_tower"), list)
+
+            ws.send_json({"type": "pause", "cmd_id": "c-4"})
+            pause_msg = _recv_until_reason(ws, {"pause"})
+            assert pause_msg["clock"]["is_paused"] is True

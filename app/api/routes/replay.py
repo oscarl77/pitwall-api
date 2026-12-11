@@ -45,7 +45,7 @@ async def _tick_loop(
 
 @router.websocket("/ws/{session_key}")
 async def replay_ws(websocket: WebSocket, session_key: int) -> None:
-    db = SessionLocal
+    db = SessionLocal()
     try:
         session: ReplaySession = create_replay_session(db, session_key, start_paused=True)
     except ValueError as exc:
