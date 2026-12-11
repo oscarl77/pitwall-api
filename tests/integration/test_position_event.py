@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.models.position_event import PositionEvent
 from app.models.session import RaceSession
-from app.repositories.position_event import upsert_position_events
+from app.repositories.position_events import upsert_position_events
 
 
 PAYLOAD = json.loads(

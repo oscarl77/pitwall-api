@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.clients.openf1 import OpenF1Client, OpenF1RateLimitError
 from app.db.session import SessionLocal
-from app.repositories.position_event import upsert_position_events
+from app.repositories.position_events import upsert_position_events
 from app.schemas.position_event import PositionEventIngest
 
 logging.basicConfig(

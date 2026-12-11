@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.models.position_event import PositionEvent
-from app.repositories.position_event import upsert_position_events
+from app.repositories.position_events import upsert_position_events
 from app.schemas.position_event import PositionEventIngest, PositionEventRead
 
 router = APIRouter(prefix="/position-events", tags=["position-events"])
