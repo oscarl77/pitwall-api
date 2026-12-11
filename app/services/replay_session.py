@@ -1,6 +1,6 @@
-# app/services/replay_session.py
 import asyncio
 from datetime import datetime, timezone
+from typing import Any
 
 from app.schemas.replay import (
     ClockStateSchema,
@@ -10,6 +10,7 @@ from app.schemas.replay import (
 )
 from app.services.replay_controller import ControllerSnapshot, ReplayController
 from app.services.timing_tower_replay import TimingTowerRow, TimingTowerState
+
 
 class ReplaySession:
     def __init__(
@@ -26,10 +27,13 @@ class ReplaySession:
         self.seek_epoch = 0
 
     def _serialize_tower(
-        self, rows: list[TimingTowerRow] | None
+        self,
+        rows: list[TimingTowerRow] | None,
+        *,
+        empty_when_none: bool = False,
     ) -> list[TimingTowerRowSchema] | None:
         if rows is None:
-            return None
+            return [] if empty_when_none else None
         return [
             TimingTowerRowSchema(
                 position=r.position,
@@ -40,21 +44,18 @@ class ReplaySession:
             for r in rows
         ]
 
-    def _current_tower_rows(self) -> list[TimingTowerRow]:
-        """Materialize full current tower rows for init/seek snapshots."""
-        if self.controller.index == 0:
-            return []
-        materialize = TimingTowerState(driver_meta=self.tower._driver_meta)
-        rows = materialize.apply_events(self.controller.events[: self.controller.index])
-        return rows or []
-
-    def _build_snapshot(
+    def _from_controller_snapshot(
         self,
+        ctrl_snap: ControllerSnapshot,
         reason: str,
-        tower_rows: list[TimingTowerRow] | None,
+        *,
+        empty_tower_when_none: bool = False,
     ) -> ReplaySnapshotSchema:
         self.seq += 1
-        current_utc = self.controller.clock.current_time.astimezone(timezone.utc)
+        current_utc = ctrl_snap.current_time.astimezone(timezone.utc)
+        raw_tower: Any = ctrl_snap.updates.get("timing_tower")
+        tower_rows = raw_tower if isinstance(raw_tower, list) else None
+
         return ReplaySnapshotSchema(
             seq=self.seq,
             seek_epoch=self.seek_epoch,
@@ -62,51 +63,110 @@ class ReplaySession:
             reason=reason,  # type: ignore[arg-type]
             clock=ClockStateSchema(
                 current_time=current_utc,
-                is_paused=self.controller.clock.is_paused,
-                speed=self.controller.clock.speed,
+                is_paused=not ctrl_snap.is_playing,
+                speed=ctrl_snap.speed,
             ),
             cursor=CursorStateSchema(
                 index=self.controller.index,
                 total_events=len(self.controller.events),
             ),
-            projections={"timing_tower": self._serialize_tower(tower_rows)},
+            projections={
+                "timing_tower": self._serialize_tower(
+                    tower_rows,
+                    empty_when_none=empty_tower_when_none,
+                )
+            },
         )
 
     async def init_snapshot(self) -> ReplaySnapshotSchema:
         async with self.lock:
-            return self._build_snapshot("init", self._current_tower_rows())
+            # Rebuild initial state at current_time without advancing seek_epoch
+            ctrl_snap = self.controller.seek(self.controller.clock.current_time)
+            return self._from_controller_snapshot(
+                ctrl_snap,
+                "init",
+                empty_tower_when_none=True,
+            )
 
     async def tick(self, real_delta_seconds: float) -> ReplaySnapshotSchema | None:
         async with self.lock:
-            if self.controller.clock.is_paused:
-                return None
-
-            ctrl_snap: ControllerSnapshot | None = self.controller.tick(real_delta_seconds)
+            ctrl_snap = self.controller.tick(real_delta_seconds)
             if ctrl_snap is None:
                 return None
-
-            # Extract projection updates from ctrl_snap according to ControllerSnapshot's fields,
-            # e.g. ctrl_snap.projections.get("timing_tower") if ctrl_snap has `.projections`
-            tower_rows = getattr(ctrl_snap, "projections", {}).get("timing_tower") if hasattr(ctrl_snap, "projections") else None
-            return self._build_snapshot("tick", tower_rows)
+            return self._from_controller_snapshot(ctrl_snap, "tick")
 
     async def seek(self, target_time: datetime) -> ReplaySnapshotSchema:
         async with self.lock:
             self.seek_epoch += 1
-            self.controller.seek(target_time)
-            return self._build_snapshot("seek", self._current_tower_rows())
+            ctrl_snap = self.controller.seek(target_time)
+            return self._from_controller_snapshot(
+                ctrl_snap,
+                "seek",
+                empty_tower_when_none=True,
+            )
 
     async def play(self) -> ReplaySnapshotSchema:
         async with self.lock:
-            self.controller.clock.is_paused = False
-            return self._build_snapshot("play", None)
+            self.controller.play()
+            self.seq += 1
+            current_utc = self.controller.clock.current_time.astimezone(timezone.utc)
+            return ReplaySnapshotSchema(
+                seq=self.seq,
+                seek_epoch=self.seek_epoch,
+                session_key=self.session_key,
+                reason="play",
+                clock=ClockStateSchema(
+                    current_time=current_utc,
+                    is_paused=self.controller.clock.is_paused,
+                    speed=self.controller.clock.speed,
+                ),
+                cursor=CursorStateSchema(
+                    index=self.controller.index,
+                    total_events=len(self.controller.events),
+                ),
+                projections={"timing_tower": None},
+            )
 
     async def pause(self) -> ReplaySnapshotSchema:
         async with self.lock:
-            self.controller.clock.is_paused = True
-            return self._build_snapshot("pause", None)
+            self.controller.pause()
+            self.seq += 1
+            current_utc = self.controller.clock.current_time.astimezone(timezone.utc)
+            return ReplaySnapshotSchema(
+                seq=self.seq,
+                seek_epoch=self.seek_epoch,
+                session_key=self.session_key,
+                reason="pause",
+                clock=ClockStateSchema(
+                    current_time=current_utc,
+                    is_paused=self.controller.clock.is_paused,
+                    speed=self.controller.clock.speed,
+                ),
+                cursor=CursorStateSchema(
+                    index=self.controller.index,
+                    total_events=len(self.controller.events),
+                ),
+                projections={"timing_tower": None},
+            )
 
     async def set_speed(self, speed: float) -> ReplaySnapshotSchema:
         async with self.lock:
-            self.controller.clock.speed = speed
-            return self._build_snapshot("set_speed", None)
+            self.controller.set_speed(speed)
+            self.seq += 1
+            current_utc = self.controller.clock.current_time.astimezone(timezone.utc)
+            return ReplaySnapshotSchema(
+                seq=self.seq,
+                seek_epoch=self.seek_epoch,
+                session_key=self.session_key,
+                reason="set_speed",
+                clock=ClockStateSchema(
+                    current_time=current_utc,
+                    is_paused=self.controller.clock.is_paused,
+                    speed=self.controller.clock.speed,
+                ),
+                cursor=CursorStateSchema(
+                    index=self.controller.index,
+                    total_events=len(self.controller.events),
+                ),
+                projections={"timing_tower": None},
+            )
