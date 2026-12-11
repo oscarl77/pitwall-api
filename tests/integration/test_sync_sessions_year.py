@@ -12,6 +12,7 @@ def test_sync_single_year_idempotent(db_session: Session) -> None:
         {
             "session_key": 9140,
             "meeting_key": 1216,
+            "country_name": "Belgium",
             "circuit_key": 7,
             "circuit_short_name": "Spa-Francorchamps",
             "session_type": "Sprint Qualifying",

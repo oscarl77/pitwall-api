@@ -7,7 +7,8 @@ class Settings(BaseSettings):
     # This reads env variables automatically and validates types on startup.
     app_name: str = "Pitwall API"
     environment: str = "local"
-    database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/pitwall"
+    database_url: str
+    test_database_url: str 
 
     model_config = SettingsConfigDict(
         env_file=".env",

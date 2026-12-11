@@ -72,6 +72,26 @@ def db_session(test_engine) -> Generator[Session, None, None]:
                 conn.execute(text(f"TRUNCATE TABLE {table_names} CASCADE;"))
 
 @pytest.fixture()
+def dev_db_session() -> Generator[Session, None, None]:
+    dev_url = os.getenv("DATABASE_URL")
+    if not dev_url:
+        pytest.skip("DATABASE_URL not set")
+
+    engine = create_engine(dev_url, pool_pre_ping=True)
+    SessionLocal = sessionmaker(
+        bind=engine,
+        autoflush=False,
+        autocommit=False,
+        expire_on_commit=False,
+    )
+    session = SessionLocal()
+    try:
+        yield session
+    finally:
+        session.close()
+        engine.dispose()
+
+@pytest.fixture()
 def client(db_session: Session) -> Generator[TestClient, None, None]:
     """Instantiates a fresh app via create_app(), overrides get_db so route
     handlers use the test's db_session and wraps it in a TestClient so tests

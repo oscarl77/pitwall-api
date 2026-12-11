@@ -19,6 +19,7 @@ class RaceSession(Base):
     )
     session_key: Mapped[int] = mapped_column(Integer, unique=True, nullable=False, index=True)
     meeting_key: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    country_name: Mapped[str] = mapped_column(String(120), nullable=True)
     circuit_key: Mapped[int] = mapped_column(Integer, nullable=False)
     circuit_short_name: Mapped[str] = mapped_column(String(64), nullable=False)
     session_type: Mapped[str] = mapped_column(String(32), nullable=False, index=True)

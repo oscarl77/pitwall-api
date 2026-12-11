@@ -6,6 +6,7 @@ from app.schemas.session import RaceSessionCreate
 
 MUTABLE_SESSION_FIELDS = (
     "meeting_key",
+    "country_name",
     "circuit_key",
     "circuit_short_name",
     "session_type",
