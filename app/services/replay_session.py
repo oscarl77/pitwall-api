@@ -44,6 +44,7 @@ class ReplaySession:
                 driver_number=r.driver_number,
                 acronym=r.acronym,
                 team_name=r.team_name,
+                team_colour=r.team_colour
             )
             for r in rows
         ]
