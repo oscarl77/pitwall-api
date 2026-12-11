@@ -5,6 +5,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.repositories.position_events import load_position_events
+from app.repositories.sessions import load_session_bounds
 from app.repositories.session_drivers import load_session_driver_meta
 from app.schemas.replay import (
     ClockStateSchema,
@@ -22,10 +23,14 @@ class ReplaySession:
         session_key: int,
         controller: ReplayController,
         tower: TimingTowerState,
+        session_start: datetime | None = None,
+        session_end: datetime | None = None
     ) -> None:
         self.session_key = session_key
         self.controller = controller
         self.tower = tower
+        self.session_start = session_start
+        self.session_end = session_end
         self.lock = asyncio.Lock()
         self.seq = 0
         self.seek_epoch = 0
@@ -48,6 +53,12 @@ class ReplaySession:
             )
             for r in rows
         ]
+
+    def _bounds(self) -> dict[str, datetime | None]:
+            return {
+                "session_start": self.session_start,
+                "session_end": self.session_end
+            }
 
     def _from_controller_snapshot(
         self,
@@ -81,6 +92,7 @@ class ReplaySession:
                     empty_when_none=empty_tower_when_none,
                 )
             },
+            **self._bounds()
         )
 
     async def init_snapshot(self) -> ReplaySnapshotSchema:
@@ -130,6 +142,7 @@ class ReplaySession:
                     total_events=len(self.controller.events),
                 ),
                 projections={"timing_tower": None},
+                **self._bounds()
             )
 
     async def pause(self) -> ReplaySnapshotSchema:
@@ -152,6 +165,7 @@ class ReplaySession:
                     total_events=len(self.controller.events),
                 ),
                 projections={"timing_tower": None},
+                **self._bounds()
             )
 
     async def set_speed(self, speed: float) -> ReplaySnapshotSchema:
@@ -174,6 +188,7 @@ class ReplaySession:
                     total_events=len(self.controller.events),
                 ),
                 projections={"timing_tower": None},
+                **self._bounds()
             )
 
 
@@ -208,8 +223,11 @@ def create_replay_session(
         events=events,
         projections={"timing_tower": tower},
     )
+    db_start, db_end = load_session_bounds(db, session_key)
     return ReplaySession(
         session_key=session_key,
         controller=controller,
         tower=tower,
+        session_start=db_start,
+        session_end=db_end
     )
