@@ -1,5 +1,4 @@
 import os
-
 from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config
@@ -9,13 +8,16 @@ from alembic import context
 
 from app.core.config import get_settings
 from app.db.base import Base
+import app.models.session
+import app.models.session_driver
+import app.models.position_event
 
-
-url = get_settings().database_url or get_settings().test_database_url
+settings = get_settings()
+use_test_db = os.getenv("USE_TEST_DB") == "1"
+url = settings.test_database_url if use_test_db else settings.database_url
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
-print(url)
 config.set_main_option("sqlalchemy.url", str(url))
 
 # Interpret the config file for Python logging.
