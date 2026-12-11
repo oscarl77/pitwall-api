@@ -61,6 +61,38 @@ class OpenF1Client:
             raise ValueError("Expected a JSON list from /sessions")
         return payload
 
+    def get_drivers(
+        self,
+        *,
+        session_key: int | None = None,
+        driver_number: int | None = None,
+        meeting_key: int | None = None,
+    ) -> list[dict[str, Any]]:
+        params: dict[str, Any] = {}
+        if session_key is not None:
+            params["session_key"] = session_key
+        if driver_number is not None:
+            params["driver_number"] = driver_number
+        if meeting_key is not None:
+            params["meeting_key"] = meeting_key
+        return self._get_list("/drivers", params)
+
+    def get_positions(
+        self,
+        *,
+        session_key: int | None = None,
+        driver_number: int | None = None,
+        meeting_key: int | None = None,
+    ) -> list[dict[str, Any]]:
+        params: dict[str, Any] = {}
+        if session_key is not None:
+            params["session_key"] = session_key
+        if driver_number is not None:
+            params["driver_number"] = driver_number
+        if meeting_key is not None:
+            params["meeting_key"] = meeting_key
+        return self._get_list("/position", params)
+
     def close(self) -> None:
         if self._owns_client:
             self._client.close()
