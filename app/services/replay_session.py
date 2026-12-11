@@ -1,16 +1,19 @@
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Any
 
+from sqlalchemy.orm import Session
+
+from app.repositories.position_events import load_position_events
 from app.schemas.replay import (
     ClockStateSchema,
     CursorStateSchema,
     ReplaySnapshotSchema,
     TimingTowerRowSchema,
 )
+from app.services.replay_clock import ReplayClock
 from app.services.replay_controller import ControllerSnapshot, ReplayController
 from app.services.timing_tower_replay import TimingTowerRow, TimingTowerState
-
 
 class ReplaySession:
     def __init__(
@@ -170,3 +173,35 @@ class ReplaySession:
                 ),
                 projections={"timing_tower": None},
             )
+
+
+def create_replay_session(
+    db: Session,
+    session_key: int,
+    *,
+    driver_meta: dict[int, tuple[str | None, str | None]] | None = None,
+    start_paused: bool = True,
+    initial_speed: float = 1.0,
+    lead_in_seconds: float = 10.0,
+) -> ReplaySession:
+    events = load_position_events(db, session_key=session_key)
+    if not events:
+        raise ValueError(f"No position_events found for session_key={session_key}")
+
+    start_time = events[0].date - timedelta(seconds=lead_in_seconds)
+    clock = ReplayClock(
+        current_time=start_time,
+        speed=initial_speed,
+        is_paused=start_paused,
+    )
+    tower = TimingTowerState(driver_meta=driver_meta or {})
+    controller = ReplayController(
+        clock=clock,
+        events=events,
+        projections={"timing_tower": tower},
+    )
+    return ReplaySession(
+        session_key=session_key,
+        controller=controller,
+        tower=tower,
+    )
