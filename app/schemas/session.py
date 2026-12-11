@@ -10,6 +10,7 @@ class RaceSessionCreate(BaseModel):
     model_config = ConfigDict(extra="ignore")
     session_key: int = Field(gt=0)
     meeting_key: int = Field(gt=0)
+    country_name: str | None = None
     circuit_key: int = Field(gt=0)
     circuit_short_name: str = Field(min_length=1, max_length=120)
     session_type: str = Field(min_length=1, max_length=32)
@@ -24,6 +25,7 @@ class RaceSessionRead(BaseModel):
     id: uuid.UUID
     session_key: int
     meeting_key: int
+    country_name: str
     circuit_key: int
     circuit_short_name: str
     session_type: str
