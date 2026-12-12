@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { snapshot, row } from '../test/fixtures.ts'
+import { snapshot, row } from '../../test/fixtures.ts'
 import { parseServerMessage } from './parse.ts'
 
 describe('parseServerMessage', () => {

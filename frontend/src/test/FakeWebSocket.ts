@@ -1,4 +1,4 @@
-import type { SocketLike } from '../replay/useReplaySocket.ts'
+import type { SocketLike } from '../replay/state/useReplaySocket.ts'
 
 /** Controllable WebSocket double. Tests drive it with open(), emit() and serverClose(). */
 export class FakeWebSocket implements SocketLike {

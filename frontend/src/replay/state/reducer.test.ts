@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { row, snapshot, START, END } from '../test/fixtures.ts'
-import type { SnapshotMessage } from './types.ts'
+import { row, snapshot, START, END } from '../../test/fixtures.ts'
+import type { SnapshotMessage } from '../protocol/types.ts'
 import {
   initialState,
   replayReducer,

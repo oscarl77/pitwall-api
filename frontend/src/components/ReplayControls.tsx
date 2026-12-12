@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { SPEEDS } from '../replay/speeds.ts'
-import { formatElapsed } from '../replay/formatElapsed.ts'
-import type { ConnectionStatus, ReplayClockState } from '../replay/reducer.ts'
-import { useInterpolatedTime } from '../replay/useInterpolatedTime.ts'
+import { SPEEDS } from '../replay/format/speeds.ts'
+import { formatElapsed } from '../replay/format/formatElapsed.ts'
+import type { ConnectionStatus, ReplayClockState } from '../replay/state/reducer.ts'
+import { useInterpolatedTime } from '../replay/state/useInterpolatedTime.ts'
 
 
 interface ReplayControlsProps {

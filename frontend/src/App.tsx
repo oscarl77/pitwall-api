@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { ReplayControls } from './components/ReplayControls.tsx'
 import { TimingTower } from './components/TimingTower.tsx'
-import { sessionTitle } from './replay/sessionTitle.ts'
-import { useReplaySocket } from './replay/useReplaySocket.ts'
+import { sessionTitle } from './replay/format/sessionTitle.ts'
+import { useReplaySocket } from './replay/state/useReplaySocket.ts'
 
 const SESSION_KEY = 11334
 
