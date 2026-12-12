@@ -40,6 +40,13 @@ class OpenF1Client:
         if remaining > 0:
             time.sleep(remaining)
 
+    def _backoff(self, attempt: int, response: httpx.Response | None = None) -> None:
+        delay = min(self.backoff_seconds * (2**attempt), MAX_BACKOFF_SECONDS)
+        retry_after = response.headers.get("Retry-After") if response else None
+        if retry_after and retry_after.isdigit():
+            delay = min(float(retry_after), MAX_BACKOFF_SECONDS)
+        time.sleep(delay)
+
     def _get_list(self, path: str, params: dict[str, Any]) -> list[dict[str, Any]]:
         for attempt in range(self.max_retries  + 1):
             is_last = attempt == self.max_retries
