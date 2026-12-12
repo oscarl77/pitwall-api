@@ -1,8 +1,9 @@
 import argparse
 import logging
 from datetime import datetime, timezone
+from typing import TypeVar
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
 
 from app.clients.openf1 import OpenF1Client, OpenF1RateLimitError
@@ -16,6 +17,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+T = TypeVar("T", bound=BaseModel)
 
 def sync_years(db: Session, client: OpenF1Client, start_year: int, end_year: int) -> None:
     for year in range(start_year, end_year + 1):
