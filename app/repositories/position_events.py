@@ -44,8 +44,8 @@ def upsert_position_events(
             index_elements=["session_key", "driver_number", "date"],
             set_=_build_position_update_set(stmt)
         )
-        total += db.execute(upsert_stmt).rowcount or 0
-
+        db.execute(upsert_stmt).rowcount or 0
+        total += len(chunk)
     return total
 
 def load_position_events(db: Session, session_key: int) -> list[PositionEvent]:
