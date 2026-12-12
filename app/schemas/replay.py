@@ -29,6 +29,9 @@ class ReplaySnapshotSchema(BaseModel):
     session_key: int
     session_start: datetime | None = None
     session_end: datetime | None = None
+    session_name: str | None = None
+    circuit_short_name: str | None = None
+    year: int | None = None
     reason: Literal["init", "tick", "seek", "play", "pause", "set_speed"]
     clock: ClockStateSchema
     cursor: CursorStateSchema

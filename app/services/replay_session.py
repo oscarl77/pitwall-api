@@ -25,6 +25,9 @@ class ReplaySession:
         tower: TimingTowerState,
         session_start: datetime | None = None,
         session_end: datetime | None = None
+        self.session_name = session_name
+    self.circuit_short_name = circuit_short_name
+    self.year = year
     ) -> None:
         self.session_key = session_key
         self.controller = controller
@@ -54,10 +57,13 @@ class ReplaySession:
             for r in rows
         ]
 
-    def _bounds(self) -> dict[str, datetime | None]:
+    def _session_fields(self) -> dict[str, datetime | None]:
             return {
                 "session_start": self.session_start,
-                "session_end": self.session_end
+                "session_end": self.session_end,
+                "session_name": self.session_name,
+                "circuit_short_name": self.circuit_short_name,
+                "year": self.year
             }
 
     def _from_controller_snapshot(

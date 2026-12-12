@@ -58,7 +58,7 @@ def load_session_info(
 def load_session_bounds(
     db: Session,
     session_key: int
-) -> tuple[datetime | None]:
+) -> tuple[datetime | None, datetime | None]:
     row = db.execute(
         select(RaceSession.date_start, RaceSession.date_end)
         .where(RaceSession.session_key == session_key)
