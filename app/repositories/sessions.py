@@ -42,6 +42,28 @@ def upsert_race_sessions(db: Session, items: list[RaceSessionCreate]) -> int:
     db.commit()
     return result.rowcount or len(rows)
 
+def load_session_keys(
+    db: Session,
+    *,
+    start_year: int,
+    end_year: int,
+    session_types: list[str] | None = None,
+    limit: int | None = None
+) -> list[int]:
+    stmt = (
+        select(RaceSession.session_key)
+        .where(
+            RaceSession.year.between(start_year, end_year),
+            RaceSession.is_cancelled.is_(False)
+        )
+        .order_by(RaceSession.date_start.asc(), RaceSession.session_key.asc())
+    )
+    if session_types:
+        stmt = stmt.where(RaceSession.session_type.in_(session_types))
+    if limit is not None:
+        stmt = stmt.limit(limit)
+    return list(db.scalars(stmt).all())
+
 def load_session_info(
     db: Session,
     session_key: int,
