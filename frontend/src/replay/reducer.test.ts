@@ -34,6 +34,13 @@ describe('replayReducer snapshots', () => {
     expect(s.bounds).toEqual({ startMs: Date.parse('2025-03-16T04:00:00Z'), endMs: null })
   })
 
+  it('stores session info and keeps it if a later snapshot omits it', () => {
+    let s = apply(initialState, snapshot())
+    expect(s.sessionInfo).toEqual({ name: 'Race', circuit: 'Spa-Francorchamps', year: 2026 })
+    s = apply(s, snapshot({ seq: 2, reason: 'play', session_name: null, circuit_short_name: null, year: null }))
+    expect(s.sessionInfo).toEqual({ name: 'Race', circuit: 'Spa-Francorchamps', year: 2026 })
+  })
+
   it('replaces the tower with an array and keeps it on null', () => {
     let s = apply(initialState, snapshot({ tower: [row(1, 4), row(2, 81)] }))
     s = apply(s, snapshot({ seq: 2, reason: 'play', paused: false, tower: null }))

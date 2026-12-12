@@ -45,6 +45,9 @@ def test_replay_ws_dev_db_lifecycle(monkeypatch, dev_db_session) -> None:
             start = datetime.fromisoformat(init_msg["session_start"])
             end = datetime.fromisoformat(init_msg["session_end"])
             assert start < end
+            assert init_msg["session_name"] == "Race"
+            assert init_msg["circuit_short_name"] == "Spa-Francorchamps"
+            assert init_msg["year"] == 2026
 
             # Start playback and raise speed
             ws.send_json({"type": "play", "cmd_id": "c-1"})

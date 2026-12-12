@@ -84,6 +84,10 @@ function parseSnapshot(o: Obj): SnapshotMessage | null {
     cursor: { index: cursor.index, total_events: cursor.total_events },
     session_start: typeof o.session_start === 'string' ? o.session_start : null,
     session_end: typeof o.session_end === 'string' ? o.session_end : null,
+    session_name: typeof o.session_name === 'string' ? o.session_name : null,
+    circuit_short_name:
+      typeof o.circuit_short_name === 'string' ? o.circuit_short_name : null,
+    year: isNum(o.year) ? o.year : null,
     projections: { timing_tower: tower },
   }
 }

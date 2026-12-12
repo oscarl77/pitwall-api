@@ -38,6 +38,9 @@ export interface SnapshotMessage {
   cursor: CursorState
   session_start: string | null
   session_end: string | null
+  session_name: string | null
+  circuit_short_name: string | null
+  year: number | null
   // null = "unchanged since last snapshot"; array (possibly empty) = full replacement.
   projections: { timing_tower: TimingTowerRow[] | null }
 }

@@ -25,6 +25,15 @@ describe('parseServerMessage', () => {
     expect(msg?.type === 'snapshot' && msg.projections.timing_tower?.[0].team_colour).toBeNull()
   })
 
+  it('reads session name, circuit and year, defaulting to null', () => {
+    const msg = parseServerMessage(JSON.stringify(snapshot()))
+    expect(msg).toMatchObject({ session_name: 'Race', circuit_short_name: 'Spa-Francorchamps', year: 2026 })
+    const raw = JSON.parse(JSON.stringify(snapshot()))
+    delete raw.session_name
+    delete raw.year
+    expect(parseServerMessage(JSON.stringify(raw))).toMatchObject({ session_name: null, year: null })
+  })
+
   it('parses error messages', () => {
     expect(
       parseServerMessage(

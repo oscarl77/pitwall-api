@@ -40,6 +40,9 @@ export function snapshot(
     cursor: { index: 0, total_events: 100 },
     session_start: START,
     session_end: END,
+    session_name: 'Race',
+    circuit_short_name: 'Spa-Francorchamps',
+    year: 2026,
     projections: { timing_tower: tower === undefined ? [] : tower },
     ...rest,
   }

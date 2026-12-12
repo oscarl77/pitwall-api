@@ -1,7 +1,7 @@
-import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { row } from '../test/fixtures.ts'
-import { ROW_HEIGHT_PX, TimingTower } from './TimingTower.tsx'
+import { HIGHLIGHT_MS, ROW_HEIGHT_PX, TimingTower } from './TimingTower.tsx'
 
 const rows = [
   row(1, 12, { acronym: 'ANT', team_name: 'Mercedes', team_colour: '00D7B6' }),
@@ -69,5 +69,62 @@ describe('TimingTower', () => {
   it('keeps showing the last rows if the connection closes', () => {
     render(<TimingTower rows={rows} status="closed" />)
     expect(screen.getByRole('list', { name: 'Timing tower' })).toBeInTheDocument()
+  })
+})
+
+describe('TimingTower motion', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  const swapped = [rows[1], rows[0]]
+
+  it('uses a shorter slide at higher replay speeds', () => {
+    const { rerender } = render(<TimingTower rows={rows} status="open" speed={1} />)
+    expect(screen.getByTestId('row-12').style.transitionDuration).toBe('700ms')
+    rerender(<TimingTower rows={rows} status="open" speed={10} />)
+    expect(screen.getByTestId('row-12').style.transitionDuration).toBe('500ms')
+    rerender(<TimingTower rows={rows} status="open" speed={60} />)
+    expect(screen.getByTestId('row-12').style.transitionDuration).toBe('300ms')
+  })
+
+  it('highlights a driver that gained a place and one that lost a place', () => {
+    const { rerender } = render(<TimingTower rows={rows} status="open" />)
+    expect(screen.queryByRole('img', { name: /place/ })).toBeNull()
+    rerender(<TimingTower rows={swapped} status="open" />)
+    const up = within(screen.getByTestId('row-3')).getByRole('img', { name: 'Gained a place' })
+    const down = within(screen.getByTestId('row-12')).getByRole('img', { name: 'Lost a place' })
+    expect(up).toHaveClass('stroke-green-500')
+    expect(down).toHaveClass('stroke-red-500')
+  })
+
+  it('clears the highlight after it has played', () => {
+    const { rerender } = render(<TimingTower rows={rows} status="open" />)
+    rerender(<TimingTower rows={swapped} status="open" />)
+    act(() => void vi.advanceTimersByTime(HIGHLIGHT_MS + 10))
+    expect(screen.queryByRole('img', { name: /place/ })).toBeNull()
+  })
+
+  it('does not highlight unchanged drivers or the first render', () => {
+    const three = [...rows, row(3, 81)]
+    const { rerender } = render(<TimingTower rows={rows} status="open" />)
+    rerender(<TimingTower rows={three} status="open" />)
+    expect(screen.queryByRole('img', { name: /place/ })).toBeNull()
+  })
+
+  it('snaps without sliding or highlighting when a seek changes the order', () => {
+    const { rerender } = render(<TimingTower rows={rows} status="open" seekEpoch={0} />)
+    rerender(<TimingTower rows={swapped} status="open" seekEpoch={1} />)
+    const ver = screen.getByTestId('row-3')
+    expect(ver.style.transitionDuration).toBe('0ms')
+    expect(ver.style.transform).toBe('translateY(0px)')
+    expect(screen.queryByRole('img', { name: /place/ })).toBeNull()
+  })
+
+  it('slides again for ordinary updates after a seek', () => {
+    const { rerender } = render(<TimingTower rows={rows} status="open" seekEpoch={0} />)
+    rerender(<TimingTower rows={swapped} status="open" seekEpoch={1} />)
+    rerender(<TimingTower rows={rows} status="open" seekEpoch={1} />)
+    expect(screen.getByTestId('row-3').style.transitionDuration).toBe('700ms')
+    expect(within(screen.getByTestId('row-3')).getByRole('img', { name: 'Lost a place' })).toBeInTheDocument()
   })
 })

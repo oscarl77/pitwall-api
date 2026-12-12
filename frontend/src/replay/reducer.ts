@@ -11,6 +11,12 @@ export interface ReplayClockState {
   receivedAtMs: number
 }
 
+export interface SessionInfo {
+  name: string | null
+  circuit: string | null
+  year: number | null
+}
+
 export interface ReplayState {
   status: ConnectionStatus
   error: { code: string; message: string } | null
@@ -20,6 +26,7 @@ export interface ReplayState {
   clock: ReplayClockState | null
   cursor: { index: number; totalEvents: number } | null
   bounds: { startMs: number | null; endMs: number | null }
+  sessionInfo: SessionInfo
 }
 
 export const initialState: ReplayState = {
@@ -31,6 +38,7 @@ export const initialState: ReplayState = {
   clock: null,
   cursor: null,
   bounds: { startMs: null, endMs: null },
+  sessionInfo: { name: null, circuit: null, year: null },
 }
 
 export type ReplayAction =
@@ -97,6 +105,12 @@ export function replayReducer(
         cursor: {
           index: msg.cursor.index,
           totalEvents: msg.cursor.total_events,
+        },
+        // Sent on every snapshot; keep the last known value if one is ever missing.
+        sessionInfo: {
+          name: msg.session_name ?? state.sessionInfo.name,
+          circuit: msg.circuit_short_name ?? state.sessionInfo.circuit,
+          year: msg.year ?? state.sessionInfo.year,
         },
         bounds: {
           startMs,
