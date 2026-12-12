@@ -21,7 +21,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-T = TypeVar("T", BaseModel)
+T = TypeVar("T", bound=BaseModel)
 
 def _validate(
     model: type[T], raw_items: list[dict], session_key: int, label: str
