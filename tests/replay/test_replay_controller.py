@@ -29,7 +29,7 @@ def test_forward_tick_backward_seek_and_pre_start_seek() -> None:
         is_paused=False,
         max_real_step_seconds=60.0
     )
-    tower = TimingTowerState(driver_meta={1: ("VER", "Red Bull"), 44: ("HAM", "Ferrari")})
+    tower = TimingTowerState(driver_meta={1: ("VER", "Red Bull", "3671C6"), 44: ("HAM", "Ferrari", "F91536")})
     controller = ReplayController(clock=clock, events=events, projections={"timing_tower": tower})
 
     # Seek before first event -> no events replayed yet

@@ -1,4 +1,5 @@
 import time
+from datetime import datetime
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -38,14 +39,26 @@ def test_replay_ws_dev_db_lifecycle(monkeypatch, dev_db_session) -> None:
             assert init_msg["seek_epoch"] == 0
             assert init_msg["clock"]["is_paused"] is True
 
+            # Session bounds
+            assert init_msg["session_start"] is not None
+            assert init_msg["session_end"] is not None
+            start = datetime.fromisoformat(init_msg["session_start"])
+            end = datetime.fromisoformat(init_msg["session_end"])
+            assert start < end
+            assert init_msg["session_name"] == "Race"
+            assert init_msg["circuit_short_name"] == "Spa-Francorchamps"
+            assert init_msg["year"] == 2026
+
             # Start playback and raise speed
             ws.send_json({"type": "play", "cmd_id": "c-1"})
             play_msg = _recv_until_reason(ws, {"play"})
             assert play_msg["clock"]["is_paused"] is False
+            assert play_msg["session_start"] == init_msg["session_start"]
 
             ws.send_json({"type": "set_speed", "speed": 4.0, "cmd_id": "c-2"})
             speed_msg = _recv_until_reason(ws, {"set_speed"})
             assert speed_msg["clock"]["speed"] == 4.0
+            assert speed_msg["session_end"] == init_msg["session_end"]
 
             # Allow a brief moment for background ticks to run
             time.sleep(0.25)
@@ -74,6 +87,7 @@ def test_replay_ws_dev_db_lifecycle(monkeypatch, dev_db_session) -> None:
             ws.send_json({"type": "pause", "cmd_id": "c-4"})
             pause_msg = _recv_until_reason(ws, {"pause"})
             assert pause_msg["clock"]["is_paused"] is True
+            assert pause_msg["session_start"] == init_msg["session_start"]
 
 def test_replay_ws_hydrates_driver_meta_from_dev_db(monkeypatch, dev_db_session) -> None:
     session_key = 11334
@@ -122,4 +136,5 @@ def test_replay_ws_hydrates_driver_meta_from_dev_db(monkeypatch, dev_db_session)
             for row in tower_rows:
                 assert "acronym" in row
                 assert "team_name" in row
-                assert "team_colour" in row
+            assert any(row["team_colour"] for row in tower_rows)
+            

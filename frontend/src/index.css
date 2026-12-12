@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+/* Timing tower: chevron that pops in beside a row that just gained / lost a place. */
+@keyframes tower-pop {
+  0% { opacity: 0; transform: scale(0.4); }
+  15% { opacity: 1; transform: scale(1.25); }
+  30% { opacity: 1; transform: scale(1); }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.tower-chevron { animation: tower-pop 1000ms ease-out forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tower-row { transition: none !important; }
+  .tower-chevron { animation: none; }
+}

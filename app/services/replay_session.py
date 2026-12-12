@@ -5,6 +5,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.repositories.position_events import load_position_events
+from app.repositories.sessions import load_session_bounds, load_session_info
 from app.repositories.session_drivers import load_session_driver_meta
 from app.schemas.replay import (
     ClockStateSchema,
@@ -22,10 +23,20 @@ class ReplaySession:
         session_key: int,
         controller: ReplayController,
         tower: TimingTowerState,
+        session_start: datetime | None = None,
+        session_end: datetime | None = None,
+        session_name: str | None = None,
+        circuit_short_name: str | None = None,
+        year: int | None = None,
     ) -> None:
         self.session_key = session_key
         self.controller = controller
         self.tower = tower
+        self.session_start = session_start
+        self.session_end = session_end
+        self.session_name = session_name
+        self.circuit_short_name = circuit_short_name
+        self.year = year
         self.lock = asyncio.Lock()
         self.seq = 0
         self.seek_epoch = 0
@@ -44,9 +55,19 @@ class ReplaySession:
                 driver_number=r.driver_number,
                 acronym=r.acronym,
                 team_name=r.team_name,
+                team_colour=r.team_colour
             )
             for r in rows
         ]
+
+    def _session_fields(self) -> dict[str, datetime | None]:
+            return {
+                "session_start": self.session_start,
+                "session_end": self.session_end,
+                "session_name": self.session_name,
+                "circuit_short_name": self.circuit_short_name,
+                "year": self.year
+            }
 
     def _from_controller_snapshot(
         self,
@@ -80,6 +101,7 @@ class ReplaySession:
                     empty_when_none=empty_tower_when_none,
                 )
             },
+            **self._session_fields()
         )
 
     async def init_snapshot(self) -> ReplaySnapshotSchema:
@@ -129,6 +151,7 @@ class ReplaySession:
                     total_events=len(self.controller.events),
                 ),
                 projections={"timing_tower": None},
+                **self._session_fields()
             )
 
     async def pause(self) -> ReplaySnapshotSchema:
@@ -151,6 +174,7 @@ class ReplaySession:
                     total_events=len(self.controller.events),
                 ),
                 projections={"timing_tower": None},
+                **self._session_fields()
             )
 
     async def set_speed(self, speed: float) -> ReplaySnapshotSchema:
@@ -173,6 +197,7 @@ class ReplaySession:
                     total_events=len(self.controller.events),
                 ),
                 projections={"timing_tower": None},
+                **self._session_fields()
             )
 
 
@@ -180,7 +205,7 @@ def create_replay_session(
     db: Session,
     session_key: int,
     *,
-    driver_meta: dict[int, tuple[str | None, str | None]] | None = None,
+    driver_meta: dict[int, tuple[str | None, str | None, str | None]] | None = None,
     start_paused: bool = True,
     initial_speed: float = 1.0,
     lead_in_seconds: float = 10.0,
@@ -207,8 +232,15 @@ def create_replay_session(
         events=events,
         projections={"timing_tower": tower},
     )
+    db_start, db_end = load_session_bounds(db, session_key)
+    name, circuit, year = load_session_info(db, session_key)
     return ReplaySession(
         session_key=session_key,
         controller=controller,
         tower=tower,
+        session_start=db_start,
+        session_end=db_end,
+        session_name=name,
+        circuit_short_name=circuit,
+        year=year
     )

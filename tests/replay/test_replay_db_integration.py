@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.services.replay_clock import ReplayClock
 from app.services.replay_controller import ReplayController
 from app.services.timing_tower_replay import TimingTowerRow, TimingTowerState
-from app.repositories.position_event import load_position_events
+from app.repositories.position_events import load_position_events
 
 
 def _standings_at(events: list, target_time) -> list[tuple[int, int | None]]:
