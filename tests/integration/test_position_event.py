@@ -67,3 +67,49 @@ def test_insert_position_events(db_session: Session) -> None:
     assert events[0].position == 2
     assert events[1].date == datetime(2023, 8, 26, 9, 35, 51, 477000, tzinfo=timezone.utc)
     assert events[1].position == 3
+
+def _add_session(db: Session) -> None:
+    db.add(
+        RaceSession(
+            session_key=9144,
+            meeting_key=1217,
+            circuit_key=14,
+            circuit_short_name="Zandvoort",
+            session_type="Race",
+            session_name="Race",
+            year=2023,
+        )
+    )
+    db.flush()
+
+
+def _event(second: int, position: int) -> dict:
+    return {
+        "session_key": 9144,
+        "meeting_key": 1217,
+        "driver_number": 40,
+        "date": datetime(2023, 8, 26, 9, 0, second, tzinfo=timezone.utc),
+        "position": position,
+    }
+
+
+def test_upsert_splits_rows_into_chunks(db_session: Session) -> None:
+    _add_session(db_session)
+    rows = [_event(second, position=second) for second in range(5)]
+
+    written = upsert_position_events(db_session, rows, chunk_size=2)
+
+    assert written == 5
+    stored = db_session.scalars(select(PositionEvent)).all()
+    assert len(stored) == 5
+
+
+def test_upsert_duplicate_key_in_one_batch_keeps_last(db_session: Session) -> None:
+    _add_session(db_session)
+    rows = [_event(0, position=3), _event(0, position=1)]
+
+    written = upsert_position_events(db_session, rows)
+
+    assert written == 1
+    stored = db_session.scalars(select(PositionEvent)).one()
+    assert stored.position == 1
