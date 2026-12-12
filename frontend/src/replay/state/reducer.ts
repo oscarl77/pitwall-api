@@ -1,4 +1,4 @@
-import type { ServerMessage, TimingTowerRow } from './types.ts'
+import type { ServerMessage, TimingTowerRow } from '../protocol/types.ts'
 
 export type ConnectionStatus = 'connecting' | 'open' | 'closed' | 'error'
 

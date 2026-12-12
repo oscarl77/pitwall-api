@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ReplayClockState } from '../replay/reducer.ts'
+import type { ReplayClockState } from '../replay/state/reducer.ts'
 import { ReplayControls } from './ReplayControls.tsx'
 
 const START = Date.parse('2026-07-19T13:00:00Z')

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ConnectionStatus } from '../replay/reducer.ts'
-import { slideDurationMs } from '../replay/slideDuration.ts'
-import { teamColour } from '../replay/teamColour.ts'
-import type { TimingTowerRow } from '../replay/types.ts'
+import type { ConnectionStatus } from '../replay/state/reducer.ts'
+import { slideDurationMs } from '../replay/format/slideDuration.ts'
+import { teamColour } from '../replay/format/teamColour.ts'
+import type { TimingTowerRow } from '../replay/protocol/types.ts'
 
 export const ROW_HEIGHT_PX = 28
 export const HIGHLIGHT_MS = 1000

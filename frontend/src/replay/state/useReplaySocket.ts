@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
-import { parseServerMessage } from './parse.ts'
+import { parseServerMessage } from '../protocol/parse.ts'
 import { initialState, replayReducer } from './reducer.ts'
 import type { ReplayState } from './reducer.ts'
-import type { ClientCommand } from './types.ts'
+import type { ClientCommand } from '../protocol/types.ts'
 
 /** The subset of WebSocket the hook uses; lets tests inject a fake. */
 export interface SocketLike {
