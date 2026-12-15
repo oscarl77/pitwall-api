@@ -69,6 +69,6 @@ def load_laps(db: Session, session_key: int) -> list[Lap]:
 
 def load_lap_starts(db: Session, session_key: int) -> list[tuple[int, datetime | None]]:
     rows = db.execute(
-        select(Lap.lap_number, Lap.date_start).where(Lap.session_key)
+        select(Lap.lap_number, Lap.date_start).where(Lap.session_key == session_key)
     ).all()
-    return [(r.lap_nummber, r.dtae_start) for r in rows]
+    return [(r.lap_number, r.date_start) for r in rows]
