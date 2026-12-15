@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router'
+import { useTrackOutline } from '../api/useRemote.ts'
 import { LapCounter } from '../components/LapCounter.tsx'
 import { ReplayControls } from '../components/ReplayControls.tsx'
 import { TimingTower } from '../components/TimingTower.tsx'
+import { TrackMap } from '../components/TrackMap.tsx'
 import { sessionTitle } from '../replay/format/sessionTitle.ts'
 import { useReplaySocket } from '../replay/state/useReplaySocket.ts'
 
@@ -26,6 +28,7 @@ function ReplayPage() {
 
 function Replay({ sessionKey }: { sessionKey: number }) {
   const { state, play, pause, setSpeed, seek } = useReplaySocket(sessionKey)
+  const trackOutline = useTrackOutline(sessionKey)
   const didInitialSeek = useRef(false)
 
   // OpenF1 initial positions arrive ~1h before date_start. Jump to session_start once
@@ -64,9 +67,9 @@ function Replay({ sessionKey }: { sessionKey: number }) {
         </aside>
         <section
           aria-label="Track map"
-          className="flex min-w-0 flex-1 items-center justify-center rounded-xl border border-dashed border-neutral-800 text-sm text-neutral-600"
+          className="flex min-h-0 min-w-0 flex-1 items-center justify-center rounded-xl border border-neutral-800 bg-neutral-900/40 p-6"
         >
-          Track map coming soon
+          <TrackMap outline={trackOutline} />
         </section>
       </div>
       <footer
