@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { fetchMeetings, fetchYears, raceMeetings } from './meetings.ts'
 import type { Meeting } from './meetings.ts'
+import { fetchTrackOutline } from './track.ts'
+import type { TrackOutline } from './track.ts'
 
 export type Remote<T> =
   | { status: 'loading' }
@@ -34,3 +36,6 @@ export const useMeetings = (year: number | null): Remote<Meeting[]> =>
   useRemote(year, (signal) =>
     year === null ? Promise.resolve([]) : fetchMeetings(year, signal).then(raceMeetings),
   )
+
+export const useTrackOutline = (sessionKey: number): Remote<TrackOutline | null> =>
+  useRemote(`track-${sessionKey}`, (signal) => fetchTrackOutline(sessionKey, signal))
