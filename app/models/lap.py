@@ -15,7 +15,7 @@ from app.db.base import Base
 
 class Lap(Base):
     __tablename__ = "laps"
-    __table_args = (
+    __table_args__ = (
         UniqueConstraint(
             "session_key",
             "driver_number",
