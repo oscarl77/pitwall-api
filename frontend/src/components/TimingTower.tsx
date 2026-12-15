@@ -21,7 +21,7 @@ interface TimingTowerProps {
 
 function Placeholder({ children }: { children: string }) {
   return (
-    <p role="status" className="px-4 py-6 text-sm text-neutral-400">
+    <p role="status" className="w-64 px-4 py-6 text-sm text-neutral-500">
       {children}
     </p>
   )
@@ -118,24 +118,24 @@ export function TimingTower({ rows, status, error, speed = 1, seekEpoch = 0 }: T
             key={r.driver_number}
             data-testid={`row-${r.driver_number}`}
             data-move={move}
-            className="tower-row absolute inset-x-0 flex items-center gap-2 border-b border-neutral-800 bg-neutral-900 px-3 text-xs transition-transform ease-in-out"
+            className="tower-row absolute inset-x-0 flex items-center gap-2 border-b border-neutral-800/70 bg-neutral-900 px-3 text-xs transition-transform ease-in-out"
             style={{
               height: ROW_HEIGHT_PX,
               transform: `translateY(${i * ROW_HEIGHT_PX}px)`,
               transitionDuration: `${duration}ms`,
             }}
           >
-            <span className="w-6 text-right font-bold tabular-nums">{r.position ?? '–'}</span>
+            <span className="w-5 text-right font-bold tabular-nums text-neutral-300">{r.position ?? '–'}</span>
             <span
               data-testid="team-colour"
-              className="h-4 w-1 rounded-sm"
+              className="h-5 w-1 rounded-full"
               style={{ backgroundColor: teamColour(r.team_colour) }}
               title={r.team_name ?? undefined}
             />
             <span className="w-12 font-semibold tracking-wide">
               {r.acronym ?? `#${r.driver_number}`}
             </span>
-            <span className="flex-1 truncate text-neutral-400">{r.team_name ?? ''}</span>
+            <span className="flex-1 truncate text-neutral-500">{r.team_name ?? ''}</span>
             <MoveIndicator move={move} />
           </li>
         )

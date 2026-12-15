@@ -9,11 +9,11 @@ export function LapCounter({ lap, totalLaps }: LapCounterProps) {
   return (
     <p
       aria-label="Lap counter"
-      className="px-3 pb-2 text-sm font-semibold tracking-wide tabular-nums"
+      className="border-b border-neutral-800 bg-neutral-900 px-3 py-2.5 text-base font-bold tabular-nums"
     >
-      <span className="text-neutral-400">LAP </span>
+      <span className="text-xs font-semibold tracking-widest text-accent">LAP </span>
       {lap ?? '–'}
-      <span className="text-neutral-400"> / {totalLaps}</span>
+      <span className="font-normal text-neutral-500"> / {totalLaps}</span>
     </p>
   )
 }

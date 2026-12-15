@@ -67,6 +67,11 @@ export function ReplayControls({
     onSeek(new Date(target))
   }
 
+  const progress =
+    shown !== null && startMs !== null && endMs !== null && endMs > startMs
+      ? Math.min(100, Math.max(0, ((shown - startMs) / (endMs - startMs)) * 100))
+      : 0
+
   const elapsed = shown !== null && startMs !== null ? formatElapsed(shown - startMs) : '–:––:––'
   const total = startMs !== null && endMs !== null ? formatElapsed(endMs - startMs) : '–:––:––'
 
@@ -78,7 +83,7 @@ export function ReplayControls({
         onClick={playing ? onPause : onPlay}
         aria-label={playing ? 'Pause' : 'Play'}
         title={playing ? 'Pause' : 'Play'}
-        className="flex size-10 items-center justify-center rounded-full bg-neutral-800 hover:bg-neutral-700 disabled:opacity-40"
+        className="flex size-10 items-center justify-center rounded-full bg-accent text-white shadow-lg shadow-accent/20 transition hover:bg-red-500 disabled:bg-neutral-800 disabled:text-neutral-500 disabled:shadow-none"
       >
         {playing ? <PauseIcon /> : <PlayIcon />}
       </button>
@@ -90,7 +95,7 @@ export function ReplayControls({
           disabled={!connected}
           value={clock?.speed ?? 1}
           onChange={(e) => onSetSpeed(Number(e.target.value))}
-          className="rounded bg-neutral-800 px-2 py-1 text-neutral-100 disabled:opacity-40"
+          className="cursor-pointer rounded-lg border border-neutral-700 bg-neutral-900 px-2 py-1 text-neutral-100 transition hover:border-neutral-500 disabled:opacity-40"
         >
           {speeds.map((s) => (
             <option key={s} value={s}>
@@ -100,14 +105,15 @@ export function ReplayControls({
         </select>
       </label>
 
-      <span className="w-28 text-right tabular-nums text-neutral-400" aria-label="Elapsed time">
+      <span className="w-32 text-right font-mono text-xs tabular-nums text-neutral-400" aria-label="Elapsed time">
         {elapsed} / {total}
       </span>
 
       <input
         type="range"
         aria-label="Seek"
-        className="min-w-0 flex-1 accent-red-500 disabled:opacity-40"
+        className="seek min-w-0 flex-1"
+        style={{ '--progress': `${progress}%` } as React.CSSProperties}
         disabled={!canScrub}
         min={startMs ?? 0}
         max={endMs ?? 0}
