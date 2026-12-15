@@ -11,7 +11,7 @@ router = APIRouter(prefix="/meetings", tags=["meetings"])
 def list_years(db: Session = Depends(get_db)) -> list[int]:
     return load_years_with_data(db)
 
-@router.get("", response_model=list(MeetingRead))
+@router.get("", response_model=list[MeetingRead])
 def list_meetings(
     year: int = Query(ge=2022, le=2100),
     db: Session = Depends(get_db)

@@ -105,7 +105,7 @@ def load_replayable_sessions(db: Session, year: int) -> list[RaceSession]:
 
 def load_years_with_data(db: Session) -> list[int]:
     stmt = (
-        select(distinct(RaceSession.year))
+        select(RaceSession.year).distinct()
         .where(_has_position_events())
         .order_by(RaceSession.year.desc())
     )
