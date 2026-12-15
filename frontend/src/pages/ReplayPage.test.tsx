@@ -5,6 +5,20 @@ import { FakeWebSocket } from '../test/FakeWebSocket.ts'
 import { row, snapshot, START } from '../test/fixtures.ts'
 import ReplayPage from './ReplayPage.tsx'
 
+const TRACK = {
+  circuit_key: 7,
+  year: 2026,
+  session_key: 11334,
+  points: [[0, 0], [50, 0], [100, 0], [100, 100], [0, 100]],
+}
+
+function stubTrack(status: number) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(status === 200 ? JSON.stringify(TRACK) : null, { status })),
+  )
+}
+
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -18,6 +32,7 @@ function renderAt(path: string) {
 beforeEach(() => {
   FakeWebSocket.reset()
   vi.stubGlobal('WebSocket', FakeWebSocket)
+  stubTrack(404)
 })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -79,5 +94,17 @@ describe('ReplayPage', () => {
     act(() => ws.open())
     act(() => ws.emit(snapshot({ lap: 7, total_laps: 44 })))
     expect(screen.getByLabelText('Lap counter')).toHaveTextContent('LAP 7 / 44')
+  })
+
+  it('draws the track map for the session, or says it is unavailable', async () => {
+    stubTrack(200)
+    renderAt('/session/11334')
+    expect(await screen.findByRole('img', { name: 'Track layout' })).toBeInTheDocument()
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe('/api/tracks/11334')
+  })
+
+  it('shows "Track map unavailable" when the circuit has no outline', async () => {
+    renderAt('/session/11334')
+    expect(await screen.findByText('Track map unavailable')).toBeInTheDocument()
   })
 })

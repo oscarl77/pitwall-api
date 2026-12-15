@@ -29,6 +29,7 @@ function mockApi() {
     'fetch',
     vi.fn(async (input: string) => {
       const url = new URL(input, 'http://localhost')
+      if (url.pathname.startsWith('/api/tracks/')) return new Response(null, { status: 404 })
       const body = url.pathname.endsWith('/meetings/years')
         ? [2025, 2024]
         : (MEETINGS[url.searchParams.get('year') ?? ''] ?? [])
