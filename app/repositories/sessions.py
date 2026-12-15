@@ -102,3 +102,11 @@ def load_replayable_sessions(db: Session, year: int) -> list[RaceSession]:
         .order_by(RaceSession.date_start.asc(), RaceSession.session_key.asc())
     )
     return list(db.scalars(stmt).all())
+
+def load_years_with_data(db: Session) -> list[int]:
+    stmt = (
+        select(distinct(RaceSession.year))
+        .where(_has_position_events())
+        .order_by(RaceSession.year.desc())
+    )
+    return list(db.scalars(stmt).all())
