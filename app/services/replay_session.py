@@ -17,7 +17,7 @@ from app.schemas.replay import (
 from app.services.replay_clock import ReplayClock
 from app.services.replay_controller import ControllerSnapshot, ReplayController
 from app.services.timing_tower_replay import TimingTowerRow, TimingTowerState
-from app.services.lap_timeline import LapTimeLine
+from app.services.lap_timeline import LapTimeline
 
 class ReplaySession:
     def __init__(
@@ -30,7 +30,7 @@ class ReplaySession:
         session_name: str | None = None,
         circuit_short_name: str | None = None,
         year: int | None = None,
-        lap_timeline: LapTimeLine | None = None
+        lap_timeline: LapTimeline | None = None
     ) -> None:
         self.session_key = session_key
         self.controller = controller
@@ -208,7 +208,7 @@ def create_replay_session(
     )
     db_start, db_end = load_session_bounds(db, session_key)
     name, circuit, year = load_session_info(db, session_key)
-    lap_timeline = LapTimeLine(load_lap_starts(db, session_key))
+    lap_timeline = LapTimeline(load_lap_starts(db, session_key))
     return ReplaySession(
         session_key=session_key,
         controller=controller,
