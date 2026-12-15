@@ -12,6 +12,7 @@ import app.models.session
 import app.models.session_driver
 import app.models.position_event
 import app.models.lap
+import app.models.track_outline
 
 settings = get_settings()
 use_test_db = os.getenv("USE_TEST_DB") == "1"
