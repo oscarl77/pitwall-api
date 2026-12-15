@@ -72,3 +72,18 @@ def load_lap_starts(db: Session, session_key: int) -> list[tuple[int, datetime |
         select(Lap.lap_number, Lap.date_start).where(Lap.session_key == session_key)
     ).all()
     return [(r.lap_number, r.date_start) for r in rows]
+
+def load_fastest_clean_lap(db: Session, session_key: int) -> Lap | None:
+    stmt = (
+        select(Lap)
+        .where(
+            Lap.session_key == session_key,
+            Lap.lap_number > 1,
+            Lap.lap_duration.is_not(None),
+            Lap.date_start.is_not(None),
+            Lap.is_pit_out_lap.is_not(True),
+        )
+        .order_by(Lap.lap_duration.asc(), Lap.driver_number.asc())
+        .limit(1)
+    )
+    return db.scalars(stmt).first()
