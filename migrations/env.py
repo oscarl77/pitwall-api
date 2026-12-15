@@ -11,6 +11,7 @@ from app.db.base import Base
 import app.models.session
 import app.models.session_driver
 import app.models.position_event
+import app.models.lap
 
 settings = get_settings()
 use_test_db = os.getenv("USE_TEST_DB") == "1"
