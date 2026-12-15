@@ -41,6 +41,9 @@ export interface SnapshotMessage {
   session_name: string | null
   circuit_short_name: string | null
   year: number | null
+  // Race lap in progress (leader's lap). null before lap 1 or when the session has no lap data.
+  lap: number | null
+  total_laps: number | null
   // null = "unchanged since last snapshot"; array (possibly empty) = full replacement.
   projections: { timing_tower: TimingTowerRow[] | null }
 }

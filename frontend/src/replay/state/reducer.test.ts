@@ -106,4 +106,19 @@ describe('replayReducer connection + errors', () => {
     expect(s2).toEqual(initialState)
     expect(apply(s2, snapshot({ seq: 1 })).lastSeq).toBe(1)
   })
+
+  it('tracks the lap, letting it fall back to null when seeking before the start', () => {
+    let s = apply(initialState, snapshot({ seq: 1, lap: 12, total_laps: 44 }))
+    expect([s.lap, s.totalLaps]).toEqual([12, 44])
+
+    s = apply(s, snapshot({ seq: 2, seek_epoch: 1, reason: 'seek', lap: null, total_laps: 44 }))
+    expect(s.lap).toBeNull()
+    expect(s.totalLaps).toBe(44)
+  })
+
+  it('keeps the last known total laps if a snapshot omits it', () => {
+    let s = apply(initialState, snapshot({ seq: 1, lap: 1, total_laps: 44 }))
+    s = apply(s, snapshot({ seq: 2, lap: 2, total_laps: null }))
+    expect(s.totalLaps).toBe(44)
+  })
 })

@@ -71,4 +71,13 @@ describe('ReplayPage', () => {
     renderAt('/session/abc')
     expect(screen.getByText('Invalid session.')).toBeInTheDocument()
   })
+
+  it('shows the lap counter above the tower once lap data arrives', () => {
+    renderAt('/session/11334')
+    expect(screen.queryByLabelText('Lap counter')).not.toBeInTheDocument()
+    const ws = FakeWebSocket.last
+    act(() => ws.open())
+    act(() => ws.emit(snapshot({ lap: 7, total_laps: 44 })))
+    expect(screen.getByLabelText('Lap counter')).toHaveTextContent('LAP 7 / 44')
+  })
 })
