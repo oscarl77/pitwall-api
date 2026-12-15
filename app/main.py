@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Depends
 
 from app.core.config import Settings, get_settings
-from app.api.routes import sessions, replay
+from app.api.routes import sessions, replay, meetings
 
 
 def create_app() -> FastAPI:
@@ -21,6 +21,7 @@ def create_app() -> FastAPI:
 
     app.include_router(sessions.router)
     app.include_router(replay.router)
+    app.include_router(meetings.router)
 
     return app
 
