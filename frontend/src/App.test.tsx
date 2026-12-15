@@ -14,7 +14,7 @@ const meeting = (key: number, circuit: string, sessions: [number, string][]): Me
   sessions: sessions.map(([session_key, session_name]) => ({
     session_key,
     session_name,
-    session_type: session_name,
+    session_type: session_name === 'Qualifying' ? 'Qualifying' : 'Race',
     date_start: null,
   })),
 })
@@ -56,7 +56,7 @@ describe('session picker flow', () => {
     const user = userEvent.setup()
     renderApp()
 
-    await user.click(screen.getByRole('link', { name: 'Track replays' }))
+    await user.click(screen.getByRole('link', { name: 'Race replays' }))
 
     // Newest year is selected by default and its tracks are shown as a grid of links.
     expect(await screen.findByRole('link', { name: /Spa-Francorchamps/ })).toBeInTheDocument()
@@ -71,8 +71,10 @@ describe('session picker flow', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Year' }), '2025')
     await user.click(await screen.findByRole('link', { name: /Spa-Francorchamps/ }))
 
-    // Sessions for the chosen track, then the replay socket opens for that session key.
-    await user.click(await screen.findByRole('link', { name: 'Race' }))
+    // Qualifying is hidden; only the race is offered, then the socket opens for that key.
+    expect(await screen.findByRole('link', { name: 'Race' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Qualifying' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Race' }))
     expect(FakeWebSocket.last.url).toContain('/replay/ws/502')
   })
 

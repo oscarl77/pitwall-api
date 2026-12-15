@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { useMeetings } from '../api/useRemote.ts'
 
-/** Route `/replays/:year/:meetingKey`: pick which session of a track to replay. */
+/** Route `/replays/:year/:meetingKey`: pick which race of a track weekend to replay (Race, or Sprint when there was one). */
 function MeetingPage() {
   const { year: yearParam, meetingKey } = useParams()
   const year = Number(yearParam)

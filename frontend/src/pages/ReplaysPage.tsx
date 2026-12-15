@@ -3,7 +3,7 @@ import { useMeetings, useYears } from '../api/useRemote.ts'
 import { CountryFlag } from '../components/CountryFlag.tsx'
 import { shortDate } from '../replay/format/shortDate.ts'
 
-/** Route `/replays?year=2025`: year dropdown (top-left) + a grid of tracks for that year. */
+/** Route `/replays?year=2025`: year dropdown (top-left) + a grid of race tracks for that year. */
 function ReplaysPage() {
   const [params, setParams] = useSearchParams()
   const years = useYears()
@@ -39,7 +39,7 @@ function ReplaysPage() {
 
       {years.status === 'error' && <p role="alert">Couldn't load years: {years.error}</p>}
       {years.status === 'ready' && available.length === 0 && (
-        <p className="text-neutral-400">No replays available yet.</p>
+        <p className="text-neutral-400">No race replays available yet.</p>
       )}
       {year !== null && meetings.status === 'loading' && (
         <p className="text-neutral-400">Loading tracks…</p>
