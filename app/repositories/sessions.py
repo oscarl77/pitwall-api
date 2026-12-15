@@ -1,9 +1,10 @@
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, distinct, exists
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.models.position_event import PositionEvent
 from app.models.session import RaceSession
 from app.schemas.session import RaceSessionCreate
 
@@ -86,3 +87,18 @@ def load_session_bounds(
         .where(RaceSession.session_key == session_key)
     ).one_or_none()
     return (row.date_start, row.date_end) if row else (None, None)
+
+def _has_position_events():
+    return exists().where(PositionEvent.session_key == RaceSession.session_key)
+
+def load_replayable_sessions(db: Session, year: int) -> list[RaceSession]:
+    stmt = (
+        select(RaceSession)
+        .where(
+            RaceSession.year == year,
+            RaceSession.is_cancelled.is_(False),
+            _has_position_events()
+        )
+        .order_by(RaceSession.date_start.asc(), RaceSession.session_key.asc())
+    )
+    return list(db.scalars(stmt).all())
