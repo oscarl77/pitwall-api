@@ -1,13 +1,30 @@
 import { useEffect, useRef } from 'react'
-import { ReplayControls } from './components/ReplayControls.tsx'
-import { TimingTower } from './components/TimingTower.tsx'
-import { sessionTitle } from './replay/format/sessionTitle.ts'
-import { useReplaySocket } from './replay/state/useReplaySocket.ts'
+import { Link, useParams } from 'react-router'
+import { ReplayControls } from '../components/ReplayControls.tsx'
+import { TimingTower } from '../components/TimingTower.tsx'
+import { sessionTitle } from '../replay/format/sessionTitle.ts'
+import { useReplaySocket } from '../replay/state/useReplaySocket.ts'
 
-const SESSION_KEY = 11334
+/** Route `/session/:sessionKey`. Validates the URL param, then mounts the replay for that key. */
+function ReplayPage() {
+  const { sessionKey } = useParams()
+  const key = Number(sessionKey)
+  if (!Number.isInteger(key) || key <= 0) {
+    return (
+      <main className="flex h-screen flex-col items-center justify-center gap-3 bg-neutral-950 text-neutral-100">
+        <p>Invalid session.</p>
+        <Link to="/replays" className="text-sm text-neutral-400 underline">
+          Back to replays
+        </Link>
+      </main>
+    )
+  }
+  // `key` remounts the replay (fresh socket + state) when navigating between sessions.
+  return <Replay key={key} sessionKey={key} />
+}
 
-function App() {
-  const { state, play, pause, setSpeed, seek } = useReplaySocket(SESSION_KEY)
+function Replay({ sessionKey }: { sessionKey: number }) {
+  const { state, play, pause, setSpeed, seek } = useReplaySocket(sessionKey)
   const didInitialSeek = useRef(false)
 
   // OpenF1 initial positions arrive ~1h before date_start. Jump to session_start once
@@ -21,11 +38,14 @@ function App() {
   }, [state.status, startMs, seek])
 
   // Fixed-height page (no scrolling): tower on the left, centre reserved for the track map,
-  // bottom bar reserved for the replay controls (Slice 3).
+  // bottom bar reserved for the replay controls.
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-neutral-950 text-neutral-100">
-      <header className="shrink-0 px-4 py-2 text-sm font-semibold">
-        {sessionTitle(state.sessionInfo, SESSION_KEY)}
+      <header className="flex shrink-0 items-center gap-4 px-4 py-2 text-sm font-semibold">
+        <Link to="/replays" className="font-normal text-neutral-400 hover:text-neutral-100">
+          ← Replays
+        </Link>
+        <span>{sessionTitle(state.sessionInfo, sessionKey)}</span>
       </header>
       <div className="flex min-h-0 flex-1 gap-4 px-4">
         <aside className="shrink-0">
@@ -55,4 +75,4 @@ function App() {
   )
 }
 
-export default App
+export default ReplayPage

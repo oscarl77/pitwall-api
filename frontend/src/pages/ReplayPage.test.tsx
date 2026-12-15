@@ -1,8 +1,19 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import App from './App.tsx'
-import { FakeWebSocket } from './test/FakeWebSocket.ts'
-import { row, snapshot, START } from './test/fixtures.ts'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { FakeWebSocket } from '../test/FakeWebSocket.ts'
+import { row, snapshot, START } from '../test/fixtures.ts'
+import ReplayPage from './ReplayPage.tsx'
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/session/:sessionKey" element={<ReplayPage />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
 
 beforeEach(() => {
   FakeWebSocket.reset()
@@ -10,9 +21,9 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-describe('App', () => {
+describe('ReplayPage', () => {
   it('seeks once to session_start after init, then renders the tower', () => {
-    render(<App />)
+    renderAt('/session/11334')
     const ws = FakeWebSocket.last
     act(() => ws.open())
     act(() => ws.emit(snapshot({ time: '2025-03-16T03:00:00Z' })))
@@ -27,7 +38,7 @@ describe('App', () => {
   })
 
   it('shows a session key fallback, then the session title from the snapshot', () => {
-    render(<App />)
+    renderAt('/session/11334')
     expect(screen.getByRole('banner')).toHaveTextContent('Session 11334')
     const ws = FakeWebSocket.last
     act(() => ws.open())
@@ -36,7 +47,7 @@ describe('App', () => {
   })
 
   it('wires the bottom controls to the socket', () => {
-    render(<App />)
+    renderAt('/session/11334')
     const ws = FakeWebSocket.last
     act(() => ws.open())
     act(() => ws.emit(snapshot()))
@@ -49,5 +60,15 @@ describe('App', () => {
     act(() => ws.emit(snapshot({ seq: 2, reason: 'play', paused: false, speed: 30, tower: null })))
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Playback speed' })).toHaveValue('30')
+  })
+
+  it('opens a socket for the session key in the URL', () => {
+    renderAt('/session/9999')
+    expect(FakeWebSocket.last.url).toContain('/replay/ws/9999')
+  })
+
+  it('shows a message instead of connecting for an invalid key', () => {
+    renderAt('/session/abc')
+    expect(screen.getByText('Invalid session.')).toBeInTheDocument()
   })
 })
