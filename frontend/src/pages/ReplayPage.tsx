@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router'
+import { LapCounter } from '../components/LapCounter.tsx'
 import { ReplayControls } from '../components/ReplayControls.tsx'
 import { TimingTower } from '../components/TimingTower.tsx'
 import { sessionTitle } from '../replay/format/sessionTitle.ts'
@@ -49,6 +50,7 @@ function Replay({ sessionKey }: { sessionKey: number }) {
       </header>
       <div className="flex min-h-0 flex-1 gap-4 px-4">
         <aside className="shrink-0">
+          <LapCounter lap={state.lap} totalLaps={state.totalLaps} />
           <TimingTower
             rows={state.tower}
             status={state.status}
