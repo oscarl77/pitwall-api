@@ -28,7 +28,7 @@ class Lap(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     session_key: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("sessions.session_key", ondelere="CASCADE"),
+        ForeignKey("sessions.session_key", ondelete="CASCADE"),
         nullable=False
     )
     meeting_key: Mapped[int | None] = mapped_column(Integer, nullable=True)
