@@ -1,5 +1,6 @@
 import time
 from typing import Any
+from datetime import datetime
 
 import httpx
 
@@ -143,6 +144,26 @@ class OpenF1Client:
         if meeting_key is not None:
             params["meeting_key"] = meeting_key
         return self._get_list("/laps", params)
+
+    def get_location(
+        self,
+        *,
+        session_key: int,
+        driver_number: int,
+        after: datetime | None = None,
+        before: datetime | None = None
+    ) -> list[dict[str, Any]]:
+        params: dict[str, Any] = {
+            "sessiom_key": session_key,
+            "driver_number": driver_number
+        }
+        # OpenF1 filters use plain "date>" / "date<". A "date>=" key is percent-encoded
+        # into an invalid query (the API answers 404/500), so only strict bounds are used.
+        if after is not None:
+            params["date>"] = after.isoformat()
+        if before is not None:
+            params["date<"] = before.isoformat()
+        return self._get_list("/location", params)
 
     def close(self) -> None:
         if self._owns_client:
