@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router'
 import { useMeetings, useYears } from '../api/useRemote.ts'
+import { CountryFlag } from '../components/CountryFlag.tsx'
 import { shortDate } from '../replay/format/shortDate.ts'
 
 /** Route `/replays?year=2025`: year dropdown (top-left) + a grid of tracks for that year. */
@@ -51,9 +52,13 @@ function ReplaysPage() {
             <li key={m.meeting_key}>
               <Link
                 to={`/replays/${year}/${m.meeting_key}`}
-                className="block h-full rounded-lg border border-neutral-800 bg-neutral-900 p-4 transition hover:border-neutral-600 hover:bg-neutral-800"
+                className="relative block h-full rounded-lg border border-neutral-800 bg-neutral-900 p-4 transition hover:border-neutral-600 hover:bg-neutral-800"
               >
-                <span className="block font-semibold">{m.circuit_short_name}</span>
+                <CountryFlag
+                  country={m.country_name}
+                  className="absolute top-3 right-3 h-4 w-6 rounded-sm shadow"
+                />
+                <span className="block pr-8 font-semibold">{m.circuit_short_name}</span>
                 <span className="block text-sm text-neutral-400">{m.country_name ?? ''}</span>
                 <span className="mt-3 block text-xs text-neutral-500">{shortDate(m.date_start)}</span>
               </Link>
