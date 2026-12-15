@@ -1,5 +1,6 @@
 import httpx
 import pytest
+from datetime import datetime, timedelta, timezone
 
 from app.clients.openf1 import OpenF1Client, OpenF1RateLimitError
 
@@ -72,3 +73,35 @@ def test_get_laps_hits_laps_endpoint_with_session_key() -> None:
 
     assert seen["path"].endswith("/laps")
     assert seen["params"] == {"session_key": "11334"}
+
+
+def test_get_location_sends_strict_date_filters() -> None:
+    seen: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["path"] = request.url.path
+        seen["params"] = dict(request.url.params)
+        seen["raw"] = str(request.url)
+        return httpx.Response(200, json=[{"x": 1, "y": 2}])
+
+    start = datetime(2026, 7, 19, 14, 27, 10, tzinfo=timezone.utc)
+    transport = httpx.MockTransport(handler)
+    with httpx.Client(base_url="https://api.openf1.org/v1", transport=transport) as http:
+        with OpenF1Client(client=http, min_interval_seconds=0.0) as client:
+            rows = client.get_location(
+                session_key=11334,
+                driver_number=1,
+                after=start,
+                before=start + timedelta(seconds=100),
+            )
+
+    assert rows == [{"x": 1, "y": 2}]
+    assert seen["path"].endswith("/location")
+    assert seen["params"] == {
+        "session_key": "11334",
+        "driver_number": "1",
+        "date>": "2026-07-19T14:27:10+00:00",
+        "date<": "2026-07-19T14:28:50+00:00",
+    }
+    # A ">=" key would show up percent-encoded as "%3E%3D" and break the real API.
+    assert "%3E%3D" not in seen["raw"]

@@ -154,7 +154,7 @@ class OpenF1Client:
         before: datetime | None = None
     ) -> list[dict[str, Any]]:
         params: dict[str, Any] = {
-            "sessiom_key": session_key,
+            "session_key": session_key,
             "driver_number": driver_number
         }
         # OpenF1 filters use plain "date>" / "date<". A "date>=" key is percent-encoded
