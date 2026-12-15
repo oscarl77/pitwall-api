@@ -27,6 +27,9 @@ export interface ReplayState {
   cursor: { index: number; totalEvents: number } | null
   bounds: { startMs: number | null; endMs: number | null }
   sessionInfo: SessionInfo
+  /** Current race lap (null before lap 1 / no lap data) and the race distance. */
+  lap: number | null
+  totalLaps: number | null
 }
 
 export const initialState: ReplayState = {
@@ -39,6 +42,8 @@ export const initialState: ReplayState = {
   cursor: null,
   bounds: { startMs: null, endMs: null },
   sessionInfo: { name: null, circuit: null, year: null },
+  lap: null,
+  totalLaps: null,
 }
 
 export type ReplayAction =
@@ -112,6 +117,9 @@ export function replayReducer(
           circuit: msg.circuit_short_name ?? state.sessionInfo.circuit,
           year: msg.year ?? state.sessionInfo.year,
         },
+        // lap is sent on every snapshot and legitimately goes back to null when seeking before the start.
+        lap: msg.lap,
+        totalLaps: msg.total_laps ?? state.totalLaps,
         bounds: {
           startMs,
           endMs: msg.session_end

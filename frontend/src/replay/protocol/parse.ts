@@ -88,6 +88,8 @@ function parseSnapshot(o: Obj): SnapshotMessage | null {
     circuit_short_name:
       typeof o.circuit_short_name === 'string' ? o.circuit_short_name : null,
     year: isNum(o.year) ? o.year : null,
+    lap: isNum(o.lap) ? o.lap : null,
+    total_laps: isNum(o.total_laps) ? o.total_laps : null,
     projections: { timing_tower: tower },
   }
 }

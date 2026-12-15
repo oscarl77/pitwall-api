@@ -43,6 +43,8 @@ export function snapshot(
     session_name: 'Race',
     circuit_short_name: 'Spa-Francorchamps',
     year: 2026,
+    lap: null,
+    total_laps: null,
     projections: { timing_tower: tower === undefined ? [] : tower },
     ...rest,
   }

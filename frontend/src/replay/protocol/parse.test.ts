@@ -54,4 +54,15 @@ describe('parseServerMessage', () => {
   ])('returns null for %s', (_name, raw) => {
     expect(parseServerMessage(raw)).toBeNull()
   })
+
+  it('parses lap fields, defaulting to null when the server omits them', () => {
+    const withLap = parseServerMessage(JSON.stringify(snapshot({ lap: 23, total_laps: 44 })))
+    expect(withLap?.type === 'snapshot' && [withLap.lap, withLap.total_laps]).toEqual([23, 44])
+
+    const raw = JSON.parse(JSON.stringify(snapshot({ lap: 5, total_laps: 44 })))
+    delete raw.lap
+    delete raw.total_laps
+    const without = parseServerMessage(JSON.stringify(raw))
+    expect(without?.type === 'snapshot' && [without.lap, without.total_laps]).toEqual([null, null])
+  })
 })
