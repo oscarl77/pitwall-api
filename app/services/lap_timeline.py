@@ -21,7 +21,7 @@ class LapTimeline:
             if seen is None or date_start < seen:
                 first_start[lap_number] = date_start
 
-        ordered = sorted(first_start.items(), key=lambda item: item(1))
+        ordered = sorted(first_start.items(), key=lambda item: item[1])
         self._numbers = [number for number, _ in ordered]
         self._starts = [start for _, start in ordered]
         self.total_laps: int | None = max_lap or None
