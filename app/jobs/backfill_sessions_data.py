@@ -139,7 +139,7 @@ def main() -> None:
         logger.info("Backfilling %d sessions", len(session_keys))
 
         with OpenF1Client(min_interval_seconds=2.2) as client:
-            failed, stopped_early = run_backfill(db, client, session_keys)
+            failed, stopped_early = run_backfill(db, client, session_keys, args.datasets)
     finally:
         db.close()
 
