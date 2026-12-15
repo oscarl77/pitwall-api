@@ -2,7 +2,7 @@ from bisect import bisect_right
 from collections.abc import Iterable
 from datetime import datetime
 
-class LapTimeLine:
+class LapTimeline:
     """Maps a session time to the race lap number (the leader's current lap).
     
     The leader is alwasys on the highest lap, so the current lap is the highest
