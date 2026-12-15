@@ -1,4 +1,5 @@
 from collections.abc import Iterable, Iterator
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -58,7 +59,6 @@ def upsert_laps(
         total += len(chunk)
     return total
 
-
 def load_laps(db: Session, session_key: int) -> list[Lap]:
     stmt = (
         select(Lap)
@@ -66,3 +66,9 @@ def load_laps(db: Session, session_key: int) -> list[Lap]:
         .order_by(Lap.lap_number.asc(), Lap.driver_number.asc())
     )
     return list(db.scalars(stmt).all())
+
+def load_lap_starts(db: Session, session_key: int) -> list[tuple[int, datetime | None]]:
+    rows = db.execute(
+        select(Lap.lap_number, Lap.date_start).where(Lap.session_key)
+    ).all()
+    return [(r.lap_nummber, r.dtae_start) for r in rows]
