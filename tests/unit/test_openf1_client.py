@@ -56,3 +56,19 @@ def test_does_not_retry_client_errors() -> None:
     with pytest.raises(httpx.HTTPStatusError):
         client.get_positions(session_key=1)
     assert len(calls) == 1
+
+def test_get_laps_hits_laps_endpoint_with_session_key() -> None:
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["path"] = request.url.path
+        seen["params"] = dict(request.url.params)
+        return httpx.Response(200, json=[{"lap_number": 1}])
+
+    transport = httpx.MockTransport(handler)
+    with httpx.Client(base_url="https://api.openf1.org/v1", transport=transport) as http:
+        with OpenF1Client(client=http, min_interval_seconds=0.0) as client:
+            assert client.get_laps(session_key=11334) == [{"lap_number": 1}]
+
+    assert seen["path"].endswith("/laps")
+    assert seen["params"] == {"session_key": "11334"}
