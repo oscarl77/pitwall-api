@@ -4,6 +4,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.repositories.laps import load_lap_starts
 from app.repositories.position_events import load_position_events
 from app.repositories.sessions import load_session_bounds, load_session_info
 from app.repositories.session_drivers import load_session_driver_meta
@@ -16,6 +17,7 @@ from app.schemas.replay import (
 from app.services.replay_clock import ReplayClock
 from app.services.replay_controller import ControllerSnapshot, ReplayController
 from app.services.timing_tower_replay import TimingTowerRow, TimingTowerState
+from app.services.lap_timeline import LapTimeLine
 
 class ReplaySession:
     def __init__(
@@ -28,6 +30,7 @@ class ReplaySession:
         session_name: str | None = None,
         circuit_short_name: str | None = None,
         year: int | None = None,
+        lap_timeline: LapTimeLine | None = None
     ) -> None:
         self.session_key = session_key
         self.controller = controller
@@ -37,6 +40,7 @@ class ReplaySession:
         self.session_name = session_name
         self.circuit_short_name = circuit_short_name
         self.year = year
+        self.lap_timeline = lap_timeline
         self.lock = asyncio.Lock()
         self.seq = 0
         self.seek_epoch = 0
@@ -60,13 +64,16 @@ class ReplaySession:
             for r in rows
         ]
 
-    def _session_fields(self) -> dict[str, datetime | None]:
+    def _session_fields(self, current_time: datetime) -> dict[str, Any]:
+            timeline = self.lap_timeline
             return {
                 "session_start": self.session_start,
                 "session_end": self.session_end,
                 "session_name": self.session_name,
                 "circuit_short_name": self.circuit_short_name,
-                "year": self.year
+                "year": self.year,
+                "lap": timeline.lap_at(current_time) if timeline else None,
+                "total_laps": timeline.total_laps if timeline else None
             }
 
     def _from_controller_snapshot(
@@ -101,7 +108,7 @@ class ReplaySession:
                     empty_when_none=empty_tower_when_none,
                 )
             },
-            **self._session_fields()
+            **self._session_fields(current_utc)
         )
 
     async def init_snapshot(self) -> ReplaySnapshotSchema:
@@ -131,75 +138,42 @@ class ReplaySession:
                 empty_tower_when_none=True,
             )
 
+    def _control_snapshot(self, reason: str) -> ReplaySnapshotSchema:
+        """Snapshot after a play/pause/speed change: clock state only, tower unchanged (null)."""
+        self.seq += 1
+        current_utc = self.controller.clock.current_time.astimezone(timezone.utc)
+        return ReplaySnapshotSchema(
+            seq=self.seq,
+            seek_epoch=self.seek_epoch,
+            session_key=self.session_key,
+            reason=reason,  # type: ignore[arg-type]
+            clock=ClockStateSchema(
+                current_time=current_utc,
+                is_paused=self.controller.clock.is_paused,
+                speed=self.controller.clock.speed,
+            ),
+            cursor=CursorStateSchema(
+                index=self.controller.index,
+                total_events=len(self.controller.events),
+            ),
+            projections={"timing_tower": None},
+            **self._session_fields(current_utc),
+        )
+
     async def play(self) -> ReplaySnapshotSchema:
         async with self.lock:
             self.controller.play()
-            self.seq += 1
-            current_utc = self.controller.clock.current_time.astimezone(timezone.utc)
-            return ReplaySnapshotSchema(
-                seq=self.seq,
-                seek_epoch=self.seek_epoch,
-                session_key=self.session_key,
-                reason="play",
-                clock=ClockStateSchema(
-                    current_time=current_utc,
-                    is_paused=self.controller.clock.is_paused,
-                    speed=self.controller.clock.speed,
-                ),
-                cursor=CursorStateSchema(
-                    index=self.controller.index,
-                    total_events=len(self.controller.events),
-                ),
-                projections={"timing_tower": None},
-                **self._session_fields()
-            )
+            return self._control_snapshot("play")
 
     async def pause(self) -> ReplaySnapshotSchema:
         async with self.lock:
             self.controller.pause()
-            self.seq += 1
-            current_utc = self.controller.clock.current_time.astimezone(timezone.utc)
-            return ReplaySnapshotSchema(
-                seq=self.seq,
-                seek_epoch=self.seek_epoch,
-                session_key=self.session_key,
-                reason="pause",
-                clock=ClockStateSchema(
-                    current_time=current_utc,
-                    is_paused=self.controller.clock.is_paused,
-                    speed=self.controller.clock.speed,
-                ),
-                cursor=CursorStateSchema(
-                    index=self.controller.index,
-                    total_events=len(self.controller.events),
-                ),
-                projections={"timing_tower": None},
-                **self._session_fields()
-            )
+            return self._control_snapshot("pause")
 
     async def set_speed(self, speed: float) -> ReplaySnapshotSchema:
         async with self.lock:
             self.controller.set_speed(speed)
-            self.seq += 1
-            current_utc = self.controller.clock.current_time.astimezone(timezone.utc)
-            return ReplaySnapshotSchema(
-                seq=self.seq,
-                seek_epoch=self.seek_epoch,
-                session_key=self.session_key,
-                reason="set_speed",
-                clock=ClockStateSchema(
-                    current_time=current_utc,
-                    is_paused=self.controller.clock.is_paused,
-                    speed=self.controller.clock.speed,
-                ),
-                cursor=CursorStateSchema(
-                    index=self.controller.index,
-                    total_events=len(self.controller.events),
-                ),
-                projections={"timing_tower": None},
-                **self._session_fields()
-            )
-
+            return self._control_snapshot("set_speed")
 
 def create_replay_session(
     db: Session,
@@ -234,6 +208,7 @@ def create_replay_session(
     )
     db_start, db_end = load_session_bounds(db, session_key)
     name, circuit, year = load_session_info(db, session_key)
+    lap_timeline = LapTimeLine(load_lap_starts(db, session_key))
     return ReplaySession(
         session_key=session_key,
         controller=controller,
@@ -242,5 +217,6 @@ def create_replay_session(
         session_end=db_end,
         session_name=name,
         circuit_short_name=circuit,
-        year=year
+        year=year,
+        lap_timeline=lap_timeline
     )
