@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchMeetings, fetchYears } from './meetings.ts'
+import { fetchMeetings, fetchYears, raceMeetings } from './meetings.ts'
 import type { Meeting } from './meetings.ts'
 
 export type Remote<T> =
@@ -31,4 +31,6 @@ function useRemote<T>(key: unknown, load: (signal: AbortSignal) => Promise<T>): 
 export const useYears = () => useRemote('years', fetchYears)
 
 export const useMeetings = (year: number | null): Remote<Meeting[]> =>
-  useRemote(year, (signal) => (year === null ? Promise.resolve([]) : fetchMeetings(year, signal)))
+  useRemote(year, (signal) =>
+    year === null ? Promise.resolve([]) : fetchMeetings(year, signal).then(raceMeetings),
+  )
