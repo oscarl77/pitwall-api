@@ -21,7 +21,7 @@ class RaceSessionCreate(BaseModel):
     is_cancelled: bool = False
 
 class RaceSessionRead(BaseModel):
-    model_config = ConfigDict(from_attrubutes=True)
+    model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     session_key: int
     meeting_key: int
